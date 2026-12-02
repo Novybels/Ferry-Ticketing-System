@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Sail Visayas</title>
+
+    <!-- Admin-only auth check — runs before page renders -->
+    <script>
+    (function () {
+        fetch('api.php?action=me')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.user) {
+                    window.location.replace('auth.html?redirect=admin.html');
+                } else if (data.user.role !== 'admin') {
+                    alert('Admin access required.');
+                    window.location.replace('index.html');
+                }
+            })
+            .catch(function () {
+                window.location.replace('auth.html');
+            });
+    })();
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+    <header id="navbar">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html">Book a Trip</a></li>
+                <li><a href="manifest.html">Manifest</a></li>
+                <li><a href="admin.html" class="active">Admin</a></li>
+            </ul>
+            <div id="user-menu"></div>
+        </nav>
+    </header>
+
+    <main class="admin-main">
+        <h1>Admin Dashboard</h1>
+        <p style="color:#666;">Manage bookings, check in passengers, and export the manifest.</p>
+
+        <div class="admin-stats">
+            <div class="stat-card"><h3 id="stat-total">0</h3><p>Total Bookings</p></div>
+            <div class="stat-card"><h3 id="stat-checkin">0</h3><p>Checked In</p></div>
+            <div class="stat-card"><h3 id="stat-revenue">₱0</h3><p>Total Revenue</p></div>
+        </div>
+
+        <div class="admin-controls">
+            <button id="export-csv" class="btn-primary">⬇️ Export CSV</button>
+            <button id="clear-all" class="btn-reset" style="width:auto;">🗑️ Clear All Bookings</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Reference</th>
+                        <th>Passenger</th>
+                        <th>Email</th>
+                        <th>Route</th>
+                        <th>Seats</th>
+                        <th>Departure</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="manifest-body">
+                    <tr><td colspan="10" style="text-align:center; color:#999;">No bookings yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

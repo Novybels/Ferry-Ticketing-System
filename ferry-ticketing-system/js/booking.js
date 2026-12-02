@@ -1,0 +1,318 @@
+// ============================================================
+// js/booking.js — 12Go-style Search & Results Page
+// ============================================================
+
+$(document).ready(function () {
+
+    // --- STATE ---
+    let allRoutes = [];
+    let allPorts = [];
+    let travelers = { adults: 1, children: 0 };
+    let currentDate = getLocalDateString(new Date());
+    let currentSort = 'recommended';
+    let activeFilters = { times: [], operators: [], prices: [] };
+
+    // --- HELPERS ---
+    function getLocalDateString(d) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function formatTime12hr(time24) {
+        if (!time24) return '';
+        const parts = time24.split(':');
+        let h = parseInt(parts[0], 10);
+        const m = parts[1];
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return h + ':' + m + ' ' + ampm;
+    }
+
+    // --- INITIALIZATION ---
+    // Set default date to today
+    $('#search-date').val(currentDate);
+    generateDateTabs();
+    loadPorts();
+    loadRoutes();
+
+    function loadPorts() {
+        $.get(API + '?action=ports', function (ports) {
+            allPorts = ports;
+            const $origin = $('#search-origin');
+            const $dest = $('#search-destination');
+            
+            ports.forEach(function (p) {
+                $origin.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
+                $dest.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
+            });
+        });
+    }
+
+    function loadRoutes() {
+        $.get(API + '?action=routes', function (routes) {
+            allRoutes = routes;
+            
+            // Populate Operator Filters
+            const operators = [...new Set(routes.map(r => r.operator))];
+            const $opFilters = $('#operator-filters').empty();
+            operators.forEach(function (op) {
+                $opFilters.append(`<label><input type="checkbox" class="filter-operator" value="${op}"> ${op}</label>`);
+            });
+
+            renderResults();
+        }).fail(function () {
+            $('#results-list').html('<p style="color:#c0392b; text-align:center;">Failed to load routes.</p>');
+        });
+    }
+
+    // --- DATE TABS ---
+    function generateDateTabs() {
+        const $tabs = $('#date-tabs').empty();
+        const today = new Date();
+        
+        const labels = ['Today', 'Tomorrow'];
+        for (let i = 0; i < 6; i++) {
+            const d = new Date(today);
+            d.setDate(today.getDate() + i);
+            const dateStr = getLocalDateString(d);
+            
+            let label = i === 0 ? 'Today' : (i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+            const isActive = dateStr === currentDate ? 'active' : '';
+            
+            $tabs.append(`<button class="date-tab ${isActive}" data-date="${dateStr}">${label}</button>`);
+        }
+    }
+
+    $(document).on('click', '.date-tab', function () {
+        currentDate = $(this).data('date');
+        $('#search-date').val(currentDate);
+        $('.date-tab').removeClass('active');
+        $(this).addClass('active');
+        renderResults();
+    });
+
+    $('#search-date').on('change', function () {
+        currentDate = $(this).val();
+        generateDateTabs(); // Regenerate tabs to show new active state
+        renderResults();
+    });
+
+    // --- TRAVELER COUNTER POPUP ---
+    $('.traveler-display').on('click', function (e) {
+        e.stopPropagation();
+        $('#traveler-popup').toggleClass('show');
+    });
+
+    // Prevent closing when clicking inside popup
+    $('#traveler-popup').on('click', function (e) {
+        e.stopPropagation();
+    });
+
+    // Close popup when clicking outside
+    $(document).on('click', function () {
+        $('#traveler-popup').removeClass('show');
+    });
+
+    $('.counter-controls .plus, .counter-controls .minus').on('click', function () {
+        const type = $(this).data('type');
+        const isPlus = $(this).hasClass('plus');
+        
+        if (isPlus) {
+            travelers[type]++;
+        } else {
+            if (type === 'adults' && travelers.adults <= 1) return;
+            if (type === 'children' && travelers.children <= 0) return;
+            travelers[type]--;
+        }
+        
+        $('#count-' + type).text(travelers[type]);
+        updateTravelerDisplay();
+    });
+
+    $('#traveler-done').on('click', function () {
+        $('#traveler-popup').removeClass('show');
+        renderResults();
+    });
+
+    function updateTravelerDisplay() {
+        const total = travelers.adults + travelers.children;
+        let text = total + ' Traveler' + (total > 1 ? 's' : '');
+        $('.traveler-display').text(text);
+    }
+
+    // --- FILTERS ---
+    $('.filter-time, .filter-operator, .filter-price').on('change', function () {
+        activeFilters.times = $('.filter-time:checked').map(function () { return this.value; }).get();
+        activeFilters.operators = $('.filter-operator:checked').map(function () { return this.value; }).get();
+        activeFilters.prices = $('.filter-price:checked').map(function () { return this.value; }).get();
+        renderResults();
+    });
+
+    // --- SORTING ---
+    $('.sort-btn').on('click', function () {
+        currentSort = $(this).data('sort');
+        $('.sort-btn').removeClass('active');
+        $(this).addClass('active');
+        renderResults();
+    });
+
+    // --- CORE RENDER LOGIC ---
+    function renderResults() {
+        const originId = $('#search-origin').val();
+        const destId = $('#search-destination').val();
+        const totalPax = travelers.adults + travelers.children;
+
+        // 1. Filter base data
+        let filtered = allRoutes.filter(function (r) {
+            // Origin/Dest match
+            if (originId && parseInt(originId) !== r.origin_port_id) return false;
+            if (destId && parseInt(destId) !== r.destination_port_id) return false;
+            
+            // Operator filter
+            if (activeFilters.operators.length > 0 && !activeFilters.operators.includes(r.operator)) return false;
+            
+            // Price filter (Budget < 500, Mid 500-1500, Premium > 1500)
+            const fare = parseFloat(r.base_fare);
+            if (activeFilters.prices.length > 0) {
+                let isMatch = false;
+                if (activeFilters.prices.includes('low') && fare < 500) isMatch = true;
+                if (activeFilters.prices.includes('mid') && fare >= 500 && fare <= 1500) isMatch = true;
+                if (activeFilters.prices.includes('high') && fare > 1500) isMatch = true;
+                if (!isMatch) return false;
+            }
+            return true;
+        });
+
+        // 2. Fetch schedules for each route (Async workaround for demo)
+        // In a real production app, your API would return schedules inline with routes.
+        let promises = filtered.map(function (r) {
+            return new Promise(function (resolve) {
+                $.get(API + '?action=schedules&route_id=' + r.id, function (schedules) {
+                    r.schedules = schedules;
+                    resolve(r);
+                });
+            });
+        });
+
+        Promise.all(promises).then(function (routesWithSchedules) {
+            // Expand into individual journeys (Route x Schedule)
+            let journeys = [];
+            routesWithSchedules.forEach(function (r) {
+                if (!r.schedules || r.schedules.length === 0) return;
+                r.schedules.forEach(function (s) {
+                    journeys.push({
+                        route_id: r.id,
+                        schedule_id: s.id,
+                        operator: r.operator,
+                        origin: r.origin,
+                        destination: r.destination,
+                        duration: parseFloat(r.duration_hours),
+                        base_fare: parseFloat(r.base_fare),
+                        departure: s.departure_time,
+                        departure_date: currentDate
+                    });
+                });
+            });
+
+            // 3. Apply Time Filters
+            if (activeFilters.times.length > 0) {
+                journeys = journeys.filter(function (j) {
+                    const hour = parseInt(j.departure.split(':')[0], 10);
+                    if (activeFilters.times.includes('morning') && hour < 12) return true;
+                    if (activeFilters.times.includes('afternoon') && hour >= 12 && hour < 18) return true;
+                    if (activeFilters.times.includes('evening') && hour >= 18) return true;
+                    return false;
+                });
+            }
+
+            // 4. Sorting
+            if (currentSort === 'cheapest') {
+                journeys.sort((a, b) => a.base_fare - b.base_fare);
+            } else if (currentSort === 'fastest') {
+                journeys.sort((a, b) => a.duration - b.duration);
+            } else {
+                // Recommended (mix of price and duration)
+                journeys.sort((a, b) => (a.base_fare + a.duration * 10) - (b.base_fare + b.duration * 10));
+            }
+
+            // 5. Render HTML
+            const $list = $('#results-list').empty();
+            $('#results-count').text(journeys.length + ' trips found');
+
+            if (journeys.length === 0) {
+                $list.html('<div style="text-align:center; padding:50px; background:white; border-radius:10px; color:#666;">No ferries match your filters. Try adjusting your search.</div>');
+                return;
+            }
+
+            journeys.forEach(function (j) {
+                const terminalFee = 25; // Default regular
+                const totalPrice = (j.base_fare + terminalFee) * totalPax;
+                
+                $list.append(`
+                    <div class="journey-card">
+                        <div class="journey-header">
+                            <span class="operator-name">${j.operator}</span>
+                            <span class="rating">⭐ 4.8 <span style="color:#999; font-weight:400;">(Sample)</span></span>
+                        </div>
+                        
+                        <div class="journey-details">
+                            <div class="time-block">
+                                <strong>${formatTime12hr(j.departure)}</strong>
+                                <span>${j.origin}</span>
+                            </div>
+                            <div class="duration-block">
+                                <div class="line"></div>
+                                <span>${j.duration} hours</span>
+                            </div>
+                            <div class="time-block" style="text-align:right;">
+                                <strong>Arrival</strong>
+                                <span>${j.destination}</span>
+                            </div>
+                        </div>
+
+                        <div class="journey-footer">
+                            <div class="price-block">
+                                <div class="price-label">from</div>
+                                <div class="price-amount">₱${totalPrice.toFixed(2)}</div>
+                                <div class="price-detail">Total for ${totalPax} pax</div>
+                            </div>
+                            <button class="btn-book" data-route="${j.route_id}" data-schedule="${j.schedule_id}" data-fare="${j.base_fare}">
+                                Book now
+                            </button>
+                        </div>
+                    </div>
+                `);
+            });
+        });
+    }
+
+    // --- BOOKING ACTION ---
+    $(document).on('click', '.btn-book', function () {
+        const routeId = $(this).data('route');
+        const scheduleId = $(this).data('schedule');
+        const baseFare = parseFloat($(this).data('fare'));
+        const totalPax = travelers.adults + travelers.children;
+
+        // Fetch current user info to prefill
+        $.get(API + '?action=me', function (res) {
+            const draft = {
+                name: res.user ? res.user.name : '',
+                email: res.user ? res.user.email : '',
+                route_id: routeId,
+                schedule_id: scheduleId,
+                departure_date: currentDate,
+                passengers: totalPax,
+                passenger_type: 'regular', // Defaulting to regular for this UI
+                route_label: $('#search-origin option:selected').text() + ' → ' + $('#search-destination option:selected').text(),
+                operator: $(this).closest('.journey-card').find('.operator-name').text(),
+                base_fare: baseFare,
+                terminal_fee: 25 // Hardcoded default for simplicity
+            };
+
+            sessionStorage.setItem('ferryDraft', JSON.stringify(draft));
+            window.location.href = 'seat-selection.html';
+        });
+    });
+});

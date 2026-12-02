@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferry Schedules | Sail Visayas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+    <header id="navbar">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html">Book a Trip</a></li>
+                <li><a href="schedule.html" class="active">Schedules</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="shop-main">
+        <h1>Ferry Schedules from Cebu</h1>
+        <p class="subtitle">Filter routes by pier. Click a route to highlight it.</p>
+
+        <!-- Filter buttons — same onclick pattern as selector-explorer.html -->
+        <div class="controls">
+            <button onclick="filterPier('all')">All Routes</button>
+            <button onclick="filterPier('Pier 1')">Pier 1 (Fastcraft)</button>
+            <button onclick="filterPier('Pier 3')">Pier 3 (RORO / Lite)</button>
+            <button onclick="filterPier('Pier 4')">Pier 4 (2GO)</button>
+        </div>
+
+        <!-- Schedule cards — each has a data-pier attribute for filtering -->
+        <div class="product-grid" id="schedule-list">
+
+            <div class="product-card schedule-card" data-pier="Pier 1">
+                <h3>OceanJet → Tagbilaran (Bohol)</h3>
+                <p><strong>Pier 1</strong> | 2 hours | ₱900–₱1,560</p>
+                <p>Daily departures from 5:10 AM to 6:40 PM.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 1">
+                <h3>SuperCat → Tagbilaran (Bohol)</h3>
+                <p><strong>Pier 1</strong> | 2 hours | ₱800–₱1,560</p>
+                <p>6–7 daily trips, starting around 5:50 AM.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 1">
+                <h3>FastCat → Tubigon (Bohol)</h3>
+                <p><strong>Pier 1</strong> | 1.5 hours | ₱438–₱543</p>
+                <p>RORO-capable. Multiple daily departures.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 1">
+                <h3>Weesam Express → Tubigon (Bohol)</h3>
+                <p><strong>Pier 1</strong> | 1 hour | ₱275–₱350</p>
+                <p>Fastest and cheapest Tubigon option.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 3">
+                <h3>Cokaliong → Tagbilaran / Siquijor / Mindanao</h3>
+                <p><strong>Pier 3</strong> | Varies | Economy to cabin</p>
+                <p>Not sold online — buy at the pier or town outlet.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 3">
+                <h3>Lite Ferries → Tagbilaran / Cagayan de Oro / Ozamiz</h3>
+                <p><strong>Pier 3</strong> | 2–10 hours | ₱800+</p>
+                <p>Students 15% off, seniors 20% off.</p>
+            </div>
+
+            <div class="product-card schedule-card" data-pier="Pier 4">
+                <h3>2GO Travel → Manila / Cagayan de Oro / Iligan / Bacolod</h3>
+                <p><strong>Pier 4</strong> | Overnight | ₱1,400+</p>
+                <p>Long-haul RORO with cabins. Check schedule days ahead.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
+    </footer>
+
+    <script src="js/schedule.js"></script>
+</body>
+</html>

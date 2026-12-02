@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Ferries | Sail Visayas</title>
+
+    <!-- Auth check — runs before page renders -->
+    <script>
+    (function () {
+        fetch('api.php?action=me')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.user) {
+                    var page = window.location.pathname.split('/').pop() || 'index.html';
+                    window.location.replace('auth.html?redirect=' + encodeURIComponent(page));
+                }
+            })
+            .catch(function () { window.location.replace('auth.html'); });
+    })();
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body style="background: #f7f9fa;">
+
+    <header id="navbar" style="background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html" class="active">Book a Trip</a></li>
+                <li><a href="manifest.html">Manifest</a></li>
+                <li><a href="admin.html">Admin</a></li>
+            </ul>
+            <div id="user-menu"></div>
+        </nav>
+    </header>
+
+    <!-- NEW: Top Search Bar (12Go Style) -->
+    <div class="search-header">
+        <div class="search-container">
+            <div class="search-box">
+                <label>Origin</label>
+                <select id="search-origin">
+                    <option value="">Any Port</option>
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            <div class="search-box">
+                <label>Destination</label>
+                <select id="search-destination">
+                    <option value="">Any Port</option>
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            <div class="search-box">
+                <label>Date</label>
+                <input type="date" id="search-date">
+            </div>
+            
+            <!-- Traveler Counter Popup -->
+            <div class="search-box traveler-box">
+                <label>Travelers</label>
+                <div id="traveler-display" class="traveler-display">1 Adult</div>
+                <div class="traveler-popup" id="traveler-popup">
+                    <div class="counter-row">
+                        <div><strong>Adults</strong><br><small>12+ years</small></div>
+                        <div class="counter-controls">
+                            <button type="button" class="minus" data-type="adults">-</button>
+                            <span id="count-adults">1</span>
+                            <button type="button" class="plus" data-type="adults">+</button>
+                        </div>
+                    </div>
+                    <div class="counter-row">
+                        <div><strong>Children</strong><br><small>2-11 years</small></div>
+                        <div class="counter-controls">
+                            <button type="button" class="minus" data-type="children">-</button>
+                            <span id="count-children">0</span>
+                            <button type="button" class="plus" data-type="children">+</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-done" id="traveler-done">Done</button>
+                </div>
+            </div>
+            
+            <button class="btn-search" id="btn-search">Search</button>
+        </div>
+    </div>
+
+    <!-- Date Tabs -->
+    <div class="date-tabs-wrapper">
+        <div class="date-tabs" id="date-tabs">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- Main Layout: Sidebar + Results -->
+    <div class="booking-layout">
+        
+        <!-- Sidebar Filters -->
+        <aside class="filters-sidebar">
+            <h3>Filters</h3>
+            
+            <div class="filter-group">
+                <h4>Departure time</h4>
+                <label><input type="checkbox" class="filter-time" value="morning"> 00:00 - 11:59</label>
+                <label><input type="checkbox" class="filter-time" value="afternoon"> 12:00 - 17:59</label>
+                <label><input type="checkbox" class="filter-time" value="evening"> 18:00 - 23:59</label>
+            </div>
+
+            <div class="filter-group">
+                <h4>Operators</h4>
+                <div id="operator-filters">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <h4>Price</h4>
+                <label><input type="checkbox" class="filter-price" value="low"> ₱ (Budget)</label>
+                <label><input type="checkbox" class="filter-price" value="mid"> ₱₱ (Standard)</label>
+                <label><input type="checkbox" class="filter-price" value="high"> ₱₱₱ (Premium)</label>
+            </div>
+        </aside>
+
+        <!-- Results Area -->
+        <main class="results-area">
+            <!-- Sort Tabs -->
+            <div class="sort-tabs">
+                <button class="sort-btn active" data-sort="recommended">Recommended</button>
+                <button class="sort-btn" data-sort="cheapest">Cheapest</button>
+                <button class="sort-btn" data-sort="fastest">Fastest</button>
+            </div>
+
+            <div id="results-count" style="margin-bottom: 15px; color: #666; font-size: 0.9rem;"></div>
+
+            <!-- Results List -->
+            <div id="results-list">
+                <div style="text-align: center; padding: 50px; color: #999;">
+                    Loading ferries...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/booking.js"></script>
+</body>
+</html>

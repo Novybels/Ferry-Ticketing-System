@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket Confirmed | Sail Visayas</title>
+
+    <!-- Auth check -->
+<!-- Replace the old inline auth check with this API check -->
+    <script>
+    (function () {
+        fetch('api.php?action=me')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.user) {
+                    var page = window.location.pathname.split('/').pop() || 'index.html';
+                    window.location.replace('auth.html?redirect=' + encodeURIComponent(page));
+                }
+            })
+            .catch(function () {
+                window.location.replace('auth.html');
+            });
+    })();
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+</head>
+<body>
+
+    <header id="navbar">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html">Book a Trip</a></li>
+                <li><a href="manifest.html">Manifest</a></li>
+                <li><a href="admin.html">Admin</a></li>
+            </ul>
+            <div id="user-menu"></div>
+        </nav>
+    </header>
+
+    <main class="order-main">
+        <h1>🎟️ Boarding Pass</h1>
+
+        <div id="ticket-container"></div>
+
+        <div class="ticket-actions">
+            <button id="print-ticket" class="btn-primary">🖨️ Print Ticket</button>
+            <a href="index.html" class="btn-secondary">Back to Home</a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script src="js/qr.js"></script>
+</body>
+</html>

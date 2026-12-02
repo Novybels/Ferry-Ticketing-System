@@ -1,0 +1,332 @@
+<?php
+// ============================================================
+// api.php — Single-entry API for Cebu Ferry Ticketing System
+// ============================================================
+
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit; }
+
+session_start();
+
+// --- DATABASE CONFIG ---
+$host = 'localhost';
+$dbname = 'ferry_system';
+$user = 'root';
+$pass = ''; // change if needed
+
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $user, $pass, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+} catch (PDOException $e) {
+    echo json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]);
+    exit;
+}
+
+// --- HELPERS ---
+function input() {
+    return json_decode(file_get_contents('php://input'), true) ?: $_POST;
+}
+
+function respond($data, $code = 200) {
+    http_response_code($code);
+    echo json_encode($data);
+    exit;
+}
+
+function requireLogin() {
+    if (empty($_SESSION['user_id'])) {
+        respond(['error' => 'Not authenticated'], 401);
+    }
+}
+
+function requireAdmin() {
+    requireLogin();
+    if (($_SESSION['role'] ?? '') !== 'admin') {
+        respond(['error' => 'Admin access required'], 403);
+    }
+}
+
+// --- ROUTER ---
+$action = $_GET['action'] ?? '';
+
+switch ($action) {
+
+    // ========== AUTH ==========
+    case 'signup':
+        $data = input();
+        $name = trim($data['name'] ?? '');
+        $email = strtolower(trim($data['email'] ?? ''));
+        $password = $data['password'] ?? '';
+
+        if (strlen($name) < 2) respond(['error' => 'Name too short'], 400);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) respond(['error' => 'Invalid email'], 400);
+        if (strlen($password) < 6 || !preg_match('/[a-zA-Z]/', $password) || !preg_match('/\d/', $password)) {
+            respond(['error' => 'Password must be ≥6 chars with letter and number'], 400);
+        }
+
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+        $stmt->execute([$email]);
+        if ($stmt->fetch()) respond(['error' => 'Email already registered'], 409);
+
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, "passenger")');
+        $stmt->execute([$name, $email, $hash]);
+        $userId = $pdo->lastInsertId();
+
+        $_SESSION['user_id'] = $userId;
+        $_SESSION['role'] = 'passenger';
+        $_SESSION['name'] = $name;
+        $_SESSION['email'] = $email;
+        respond(['success' => true, 'user' => ['id' => $userId, 'name' => $name, 'email' => $email, 'role' => 'passenger']]);
+        break;
+
+    case 'login':
+        $data = input();
+        $email = strtolower(trim($data['email'] ?? ''));
+        $password = $data['password'] ?? '';
+
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ?');
+        $stmt->execute([$email]);
+        $user = $stmt->fetch();
+
+        if (!$user || !password_verify($password, $user['password_hash'])) {
+            respond(['error' => 'Invalid email or password'], 401);
+        }
+
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['role'] = $user['role'];
+        $_SESSION['name'] = $user['name'];
+        $_SESSION['email'] = $user['email'];
+        respond(['success' => true, 'user' => [
+            'id' => $user['id'], 'name' => $user['name'],
+            'email' => $user['email'], 'role' => $user['role']
+        ]]);
+        break;
+
+    case 'logout':
+        session_destroy();
+        respond(['success' => true]);
+        break;
+
+    case 'me':
+        if (empty($_SESSION['user_id'])) respond(['user' => null]);
+        respond(['user' => [
+            'id' => $_SESSION['user_id'], 'name' => $_SESSION['name'],
+            'email' => $_SESSION['email'], 'role' => $_SESSION['role']
+        ]]);
+        break;
+
+    // ========== ROUTES & SCHEDULES ==========
+    case 'operators':
+        $stmt = $pdo->query('SELECT id, name, type FROM operators ORDER BY name');
+        respond($stmt->fetchAll());
+        break;
+
+    case 'ports':
+        $stmt = $pdo->query('SELECT id, name, city, province, pier FROM ports ORDER BY name');
+        respond($stmt->fetchAll());
+        break;
+
+    case 'routes':
+        $operatorId = $_GET['operator_id'] ?? null;
+        $originId = $_GET['origin_port_id'] ?? null;
+        $destId = $_GET['destination_port_id'] ?? null;
+
+        $sql = 'SELECT r.id, r.base_fare, r.duration_hours,
+                       o.name AS operator, o.type AS operator_type,
+                       p1.name AS origin, p1.city AS origin_city,
+                       p2.name AS destination, p2.city AS destination_city
+                FROM routes r
+                JOIN operators o ON o.id = r.operator_id
+                JOIN ports p1 ON p1.id = r.origin_port_id
+                JOIN ports p2 ON p2.id = r.destination_port_id
+                WHERE 1=1';
+        $params = [];
+        if ($operatorId) { $sql .= ' AND r.operator_id = ?'; $params[] = $operatorId; }
+        if ($originId)   { $sql .= ' AND r.origin_port_id = ?'; $params[] = $originId; }
+        if ($destId)     { $sql .= ' AND r.destination_port_id = ?'; $params[] = $destId; }
+        $sql .= ' ORDER BY o.name, p1.name, p2.name';
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        respond($stmt->fetchAll());
+        break;
+
+    case 'schedules':
+        $routeId = $_GET['route_id'] ?? 0;
+        $stmt = $pdo->prepare('SELECT id, departure_time FROM schedules WHERE route_id = ? ORDER BY departure_time');
+        $stmt->execute([$routeId]);
+        respond($stmt->fetchAll());
+        break;
+
+    // ========== BOOKINGS ==========
+    case 'create_booking':
+        requireLogin();
+        $data = input();
+
+        $routeId       = (int)($data['route_id'] ?? 0);
+        $scheduleId    = (int)($data['schedule_id'] ?? 0);
+        $departureDate = $data['departure_date'] ?? '';
+        $seats         = $data['seats'] ?? [];
+        $paxCount      = (int)($data['passenger_count'] ?? 1);
+        $paxType       = $data['passenger_type'] ?? 'regular';
+        $total         = (float)($data['total_amount'] ?? 0);
+        $name          = trim($data['passenger_name'] ?? $_SESSION['name']);
+        $email         = trim($data['passenger_email'] ?? $_SESSION['email']);
+
+        if (!$routeId || !$scheduleId || empty($seats) || $paxCount < 1) {
+            respond(['error' => 'Missing booking data'], 400);
+        }
+        if (count($seats) !== $paxCount) {
+            respond(['error' => 'Seat count mismatch'], 400);
+        }
+
+        // --- NEW: Validate departure date is not in the past ---
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $departureDate)) {
+            respond(['error' => 'Invalid departure date format'], 400);
+        }
+        // Look up schedule time to build a full datetime
+        $stmtSched = $pdo->prepare('SELECT departure_time FROM schedules WHERE id = ?');
+        $stmtSched->execute([$scheduleId]);
+        $schedRow = $stmtSched->fetch();
+        if (!$schedRow) respond(['error' => 'Invalid schedule'], 400);
+
+        $departureDateTime = strtotime($departureDate . ' ' . $schedRow['departure_time']);
+        if ($departureDateTime === false) {
+            respond(['error' => 'Invalid departure date/time'], 400);
+        }
+        if ($departureDateTime < (time() - 60)) { // 60s grace for clock drift
+            respond(['error' => 'Departure time has already passed. Please pick a later sailing.'], 400);
+        }
+
+        // Check seat availability
+        $placeholders = implode(',', array_fill(0, count($seats), '?'));
+        $stmt = $pdo->prepare("SELECT seat_label FROM booked_seats
+            WHERE route_id = ? AND schedule_id = ? AND departure_date = ? AND seat_label IN ($placeholders)");
+        $stmt->execute(array_merge([$routeId, $scheduleId, $departureDate], $seats));
+        if ($stmt->fetch()) respond(['error' => 'One or more seats are already taken'], 409);
+
+        $bookingId = 'BK' . time() . rand(100, 999);
+
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('INSERT INTO bookings
+                (id, user_id, passenger_name, passenger_email, route_id, schedule_id,
+                 departure_date, seats, passenger_count, passenger_type, total_amount, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Confirmed")');
+            $stmt->execute([
+                $bookingId, $_SESSION['user_id'], $name, $email,
+                $routeId, $scheduleId, $departureDate, json_encode($seats),
+                $paxCount, $paxType, $total
+            ]);
+
+            $seatStmt = $pdo->prepare('INSERT INTO booked_seats
+                (route_id, schedule_id, departure_date, seat_label, booking_id)
+                VALUES (?, ?, ?, ?, ?)');
+            foreach ($seats as $seat) {
+                $seatStmt->execute([$routeId, $scheduleId, $departureDate, $seat, $bookingId]);
+            }
+
+            $pdo->commit();
+            respond(['success' => true, 'booking_id' => $bookingId]);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            respond(['error' => 'Booking failed: ' . $e->getMessage()], 500);
+        }
+        break;
+
+    case 'booked_seats':
+        $routeId = $_GET['route_id'] ?? 0;
+        $scheduleId = $_GET['schedule_id'] ?? 0;
+        $date = $_GET['departure_date'] ?? '';
+        $stmt = $pdo->prepare('SELECT seat_label FROM booked_seats
+            WHERE route_id = ? AND schedule_id = ? AND departure_date = ?');
+        $stmt->execute([$routeId, $scheduleId, $date]);
+        respond(array_column($stmt->fetchAll(), 'seat_label'));
+        break;
+
+    case 'my_bookings':
+        requireLogin();
+        $stmt = $pdo->prepare('SELECT b.*, r.base_fare, r.duration_hours,
+            o.name AS operator, p1.name AS origin, p2.name AS destination,
+            s.departure_time
+            FROM bookings b
+            JOIN routes r ON r.id = b.route_id
+            JOIN operators o ON o.id = r.operator_id
+            JOIN ports p1 ON p1.id = r.origin_port_id
+            JOIN ports p2 ON p2.id = r.destination_port_id
+            JOIN schedules s ON s.id = b.schedule_id
+            WHERE b.user_id = ? ORDER BY b.created_at DESC');
+        $stmt->execute([$_SESSION['user_id']]);
+        respond($stmt->fetchAll());
+        break;
+
+    case 'booking_detail':
+        $id = $_GET['id'] ?? '';
+        $stmt = $pdo->prepare('SELECT b.*, r.base_fare, r.duration_hours,
+            o.name AS operator, p1.name AS origin, p2.name AS destination,
+            s.departure_time
+            FROM bookings b
+            JOIN routes r ON r.id = b.route_id
+            JOIN operators o ON o.id = r.operator_id
+            JOIN ports p1 ON p1.id = r.origin_port_id
+            JOIN ports p2 ON p2.id = r.destination_port_id
+            JOIN schedules s ON s.id = b.schedule_id
+            WHERE b.id = ?');
+        $stmt->execute([$id]);
+        $booking = $stmt->fetch();
+        if (!$booking) respond(['error' => 'Booking not found'], 404);
+        respond($booking);
+        break;
+
+    // ========== ADMIN ==========
+    case 'admin_bookings':
+        requireAdmin();
+        $stmt = $pdo->query('SELECT b.*, u.name AS user_name,
+            o.name AS operator, p1.name AS origin, p2.name AS destination
+            FROM bookings b
+            LEFT JOIN users u ON u.id = b.user_id
+            JOIN routes r ON r.id = b.route_id
+            JOIN operators o ON o.id = r.operator_id
+            JOIN ports p1 ON p1.id = r.origin_port_id
+            JOIN ports p2 ON p2.id = r.destination_port_id
+            ORDER BY b.created_at DESC');
+        respond($stmt->fetchAll());
+        break;
+
+    case 'admin_checkin':
+        requireAdmin();
+        $data = input();
+        $id = $data['booking_id'] ?? '';
+        $stmt = $pdo->prepare('UPDATE bookings SET status = "Checked In" WHERE id = ?');
+        $stmt->execute([$id]);
+        respond(['success' => true]);
+        break;
+
+    case 'admin_delete_booking':
+        requireAdmin();
+        $data = input();
+        $id = $data['booking_id'] ?? '';
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('DELETE FROM booked_seats WHERE booking_id = ?');
+            $stmt->execute([$id]);
+            $stmt = $pdo->prepare('DELETE FROM bookings WHERE id = ?');
+            $stmt->execute([$id]);
+            $pdo->commit();
+            respond(['success' => true]);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            respond(['error' => $e->getMessage()], 500);
+        }
+        break;
+
+    default:
+        respond(['error' => 'Unknown action'], 404);
+}

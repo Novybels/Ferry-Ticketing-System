@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Your Seats | Sail Visayas</title>
+
+    <!-- Auth check — runs before page renders -->
+    <script>
+    (function () {
+        fetch('api.php?action=me')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.user) {
+                    var page = window.location.pathname.split('/').pop() || 'index.html';
+                    window.location.replace('auth.html?redirect=' + encodeURIComponent(page));
+                }
+            })
+            .catch(function () {
+                window.location.replace('auth.html');
+            });
+    })();
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+    <header id="navbar">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html">Book a Trip</a></li>
+                <li><a href="manifest.html">Manifest</a></li>
+                <li><a href="admin.html">Admin</a></li>
+            </ul>
+            <div id="user-menu"></div>
+        </nav>
+    </header>
+
+    <main class="order-main">
+        <h1>Choose Your Seats</h1>
+
+        <div id="sailing-info" class="sailing-info"></div>
+
+        <div class="seat-legend">
+            <span><span class="legend-box seat-window"></span> Window</span>
+            <span><span class="legend-box seat-standard"></span> Standard</span>
+            <span><span class="legend-box seat-aisle"></span> Aisle</span>
+            <span><span class="legend-box seat-selected"></span> Selected</span>
+            <span><span class="legend-box seat-unavailable"></span> Unavailable</span>
+        </div>
+
+        <div id="seat-map" class="seat-map"></div>
+
+        <div class="seat-footer">
+            <div>
+                <h3>Selected Seats</h3>
+                <div id="selected-seats"></div>
+            </div>
+            <div id="total-price" class="total-price"></div>
+        </div>
+
+        <button id="confirm-seats" class="btn-submit" style="width:100%; margin-top:20px;">
+            Confirm & Generate Ticket
+        </button>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script src="js/seat.js"></script>
+</body>
+</html>
