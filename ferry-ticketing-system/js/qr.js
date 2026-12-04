@@ -26,9 +26,11 @@ $(document).ready(function () {
         const childCount = Number(b.child_count ?? 0);
         const seniorCount = Number(b.senior_count ?? 0);
         const studentCount = Number(b.student_count ?? 0);
+        const childAges = b.child_ages ? JSON.parse(b.child_ages) : [];
         const passengerBreakdown = [
             regularCount > 0 ? regularCount + (regularCount === 1 ? ' Regular' : ' Regulars') : '',
-            childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
+            childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') +
+                (childAges.length ? ' (ages ' + childAges.join(', ') + ')' : '') : '',
             seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : '',
             studentCount > 0 ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
         ].filter(Boolean).join(', ');
@@ -47,6 +49,7 @@ $(document).ready(function () {
                 <div class="ticket-row"><span>Passengers</span><strong>${b.passenger_count} (${passengerBreakdown})</strong></div>
                 <div class="ticket-row"><span>Discounted fares</span><strong>Subject to valid ID and operator verification</strong></div>
                 <div class="ticket-row"><span>Seats</span><strong>${seats.join(', ')}</strong></div>
+                <div class="ticket-row"><span>Discounts</span><strong>₱${parseFloat(b.discount_total || 0).toFixed(2)}</strong></div>
                 <div class="ticket-row"><span>Total Paid</span><strong>₱${parseFloat(b.total_amount).toFixed(2)}</strong></div>
                 <div class="ticket-qr">
                     <div id="qrcode"></div>
