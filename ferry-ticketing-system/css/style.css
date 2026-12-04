@@ -844,7 +844,21 @@ body { background-color: #f7f9fa; } /* Override for booking page */
     padding-top: 20px;
     border-top: 2px solid #eaeaea;
 }
-.ticket-qr img, .ticket-qr canvas { margin: 10px auto; display: block; }
+.ticket-qr img, .ticket-qr canvas, .ticket-qr svg, .ticket-qr table {
+    margin: 10px auto;
+    display: block;
+    max-width: 100%;
+}
+#qrcode {
+    min-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#qrcode svg {
+    width: 180px;
+    height: 180px;
+}
 
 .ticket-actions {
     display: flex;
