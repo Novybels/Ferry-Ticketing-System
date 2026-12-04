@@ -437,7 +437,7 @@ $(document).ready(function () {
                     </div>
                 `);
             });
-        });
+
     }
 
     // --- BOOKING ACTION ---
