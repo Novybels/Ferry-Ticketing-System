@@ -67,7 +67,10 @@ function passengerDiscountPercent($operator, $category, $childAge = null) {
 
     // Operator-published child rates. Do not infer a discount outside
     // the operator's published age band.
-    if (strpos($name, 'cokaliong') !== false && $age >= 3 && $age <= 11) return 50;
+    if (strpos($name, 'cokaliong') !== false) {
+        if ($age <= 2) return 100;
+        if ($age <= 11) return 50;
+    }
     if (strpos($name, 'supercat') !== false && $age >= 3 && $age <= 11) return 50;
     if (strpos($name, 'montenegro') !== false && $age >= 3 && $age <= 7) return 50;
 
@@ -83,7 +86,15 @@ function passengerDiscountPercent($operator, $category, $childAge = null) {
 
 function passengerFare($operator, $category, $baseFare, $childAge = null) {
     $discount = passengerDiscountPercent($operator, $category, $childAge);
-    return round((float)$baseFare * (1 - ($discount / 100)), 2);
+    $fare = round((float)$baseFare * (1 - ($discount / 100)), 2);
+
+    // SuperCat publishes a flat PHP 25 infant fee for ages 1-2.
+    if ($category === 'children' && stripos((string)$operator, 'supercat') !== false &&
+        (int)$childAge === 2) {
+        $fare = 25.00;
+    }
+
+    return $fare;
 }
 
 // --- ROUTER ---
@@ -230,8 +241,8 @@ switch ($action) {
             respond(['error' => 'Please provide an age for every child passenger'], 400);
         }
         foreach ($childAges as $age) {
-            if (!is_numeric($age) || (int)$age < 3 || (int)$age > 11 || (string)(int)$age !== (string)$age) {
-                respond(['error' => 'Child ages must be whole numbers from 3 to 11'], 400);
+            if (!is_numeric($age) || (int)$age < 2 || (int)$age > 11 || (string)(int)$age !== (string)$age) {
+                respond(['error' => 'Child ages must be whole numbers from 2 to 11'], 400);
             }
         }
         if (count($seats) !== $paxCount) {
