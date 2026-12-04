@@ -1072,7 +1072,7 @@ footer {
     .button-group { flex-direction: column; }
     .seat { width: 34px; height: 34px; font-size: 0.6rem; }
     .aisle { width: 20px; }
-    .ticket-actions { flex-direction: column; }
+    .ticket-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
     #user-menu { gap: 10px; padding-left: 10px; font-size: 0.85rem; }
     .user-greeting { display: none; }
     .auth-tab { padding: 14px; font-size: 0.9rem; }
