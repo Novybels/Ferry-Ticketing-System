@@ -89,34 +89,49 @@ $(document).ready(function () {
 
         try {
             if (typeof window.QRCode !== 'function' || !qrEl) {
-                throw new Error('The local QRCode library is not loaded.');
+                throw new Error('QRCode library was not found. Confirm js/vendor/qrcode.min.js is in the correct folder.');
             }
 
-            qrEl.innerHTML = '';
             const level = window.QRCode.CorrectLevel
                 ? window.QRCode.CorrectLevel.M
                 : undefined;
 
-            new window.QRCode(qrEl, {
-                text: qrContent,
-                width: 180,
-                height: 180,
-                colorDark: '#111111',
-                colorLight: '#ffffff',
-                correctLevel: level
-            });
+            function renderQr(text) {
+                qrEl.innerHTML = '';
+                new window.QRCode(qrEl, {
+                    text: text,
+                    width: 180,
+                    height: 180,
+                    colorDark: '#111111',
+                    colorLight: '#ffffff',
+                    correctLevel: level
+                });
 
-            // QRCode.js should synchronously add an image or canvas element.
-            if (!qrEl.querySelector('img, canvas, table, svg')) {
-                throw new Error('The QRCode library did not create a visible code.');
+                // QRCode.js can render to canvas, image, table, or SVG depending
+                // on browser support. Accept all of its supported output formats.
+                const output = qrEl.querySelector('img, canvas, table, svg');
+                if (!output) {
+                    throw new Error('The QRCode library did not add a canvas, image, table, or SVG element.');
+                }
             }
+
+            try {
+                // Retain the full ticket payload whenever it fits.
+                renderQr(qrContent);
+            } catch (fullPayloadError) {
+                console.warn('Full ticket QR payload failed; retrying with booking ID only:', fullPayloadError);
+                // The booking ID is sufficient to look up the ticket details and
+                // keeps the QR short even on older/limited QR encoders.
+                renderQr('SAILVISAYAS|ID:' + (b.id || ''));
+            }
+
             statusEl.textContent = '';
         } catch (error) {
             console.error('Ticket QR generation failed:', error);
-            statusEl.textContent = 'QR code could not be generated. Ticket reference: ' + (b.id || '');
+            statusEl.textContent = 'QR code could not be generated: ' + (error.message || 'Unknown QR error');
             const fallback = document.createElement('p');
             fallback.style.cssText = 'font-size:0.72rem;word-break:break-all;padding:8px;background:#f8f9fa;color:#333;';
-            fallback.textContent = qrContent;
+            fallback.textContent = 'Ticket reference: ' + (b.id || '');
             qrEl.appendChild(fallback);
         }
 
