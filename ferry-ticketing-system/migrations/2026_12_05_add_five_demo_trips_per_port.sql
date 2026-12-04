@@ -120,7 +120,7 @@ DROP TEMPORARY TABLE IF EXISTS sv_existing_schedule_routes;
 SELECT
     origin.id AS origin_port_id,
     origin.name AS origin_port,
-    COUNT(demo_route.id) AS added_demo_trips
+    COUNT(CASE WHEN demo_operator.id IS NOT NULL THEN demo_route.id END) AS demo_trip_count
 FROM ports AS origin
 LEFT JOIN routes AS demo_route
     ON demo_route.origin_port_id = origin.id
