@@ -48,8 +48,31 @@ $(document).ready(function () {
                 $origin.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
                 $dest.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
             });
+            updateLapuLapuRouteNote();
         });
     }
+
+    function updateLapuLapuRouteNote() {
+        const origin = allPorts.find(function (port) {
+            return String(port.id) === String($('#search-origin').val());
+        });
+        const destination = allPorts.find(function (port) {
+            return String(port.id) === String($('#search-destination').val());
+        });
+        const originIsLapuLapu = origin && origin.city === 'Lapu-Lapu City';
+        const destinationIsLapuLapu = destination && destination.city === 'Lapu-Lapu City';
+        const originIsPier3 = origin && origin.name === 'Cebu Pier 3';
+        const destinationIsPier3 = destination && destination.name === 'Cebu Pier 3';
+        const isCrossing = (originIsLapuLapu && destinationIsPier3) ||
+            (destinationIsLapuLapu && originIsPier3);
+
+        $('#lapu-lapu-route-note').prop('hidden', !isCrossing);
+    }
+
+    $('#search-origin, #search-destination').on('change', function () {
+        updateLapuLapuRouteNote();
+        renderResults();
+    });
 
     function loadRoutes() {
         $.get(API + '?action=routes', function (routes) {
@@ -364,6 +387,11 @@ $(document).ready(function () {
             alert('Please select an age from 2 to 11 for every child.');
             return;
         }
+        if ((travelers.seniors > 0 || travelers.students > 0) &&
+            !$('#discount-id-confirmed').is(':checked')) {
+            alert('Please confirm that every Senior/Student passenger has valid proof of eligibility.');
+            return;
+        }
 
         const pricing = FerryFareRules.calculate(operator, baseFare, travelers, childAges, 25);
 
@@ -380,6 +408,7 @@ $(document).ready(function () {
                 child_count: travelers.children,
                 senior_count: travelers.seniors,
                 student_count: travelers.students,
+                discount_id_confirmed: $('#discount-id-confirmed').is(':checked'),
                 child_ages: childAges,
                 traveler_summary: formatTravelerSummary(),
                 passenger_fares: pricing.passengers,
