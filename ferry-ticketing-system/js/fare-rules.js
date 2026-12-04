@@ -29,10 +29,14 @@
 
         const age = Number(childAge);
 
-        // Cokaliong: 50% for ages 3-11; ages 0-2 travel free.
-        if (name.includes('cokaliong') && age >= 3 && age <= 11) return 50;
+        // Cokaliong: ages 0-2 travel free; ages 3-11 receive 50% off.
+        if (name.includes('cokaliong')) {
+            if (age <= 2) return 100;
+            if (age <= 11) return 50;
+        }
 
-        // SuperCat: published child fare is half the regular fare for ages 3-11.
+        // SuperCat: ages 1-2 use a flat PHP 25 infant fee (below);
+        // ages 3-11 receive 50% off.
         if (name.includes('supercat') && age >= 3 && age <= 11) return 50;
 
         // Montenegro: published child fare applies to ages 3-7 only.
@@ -60,8 +64,15 @@
         function addPassenger(category, label, age) {
             const discountPercent = getDiscount(operator, category, age);
             const fullFare = roundMoney(fare);
-            const discountedFare = roundMoney(fullFare * (1 - discountPercent / 100));
-            const discountAmount = roundMoney(fullFare - discountedFare);
+            const operatorName = String(operator || '').toLowerCase();
+            let discountedFare = roundMoney(fullFare * (1 - discountPercent / 100));
+
+            // SuperCat publishes a flat PHP 25 infant fee for ages 1-2.
+            if (category === 'children' && operatorName.includes('supercat') && Number(age) === 2) {
+                discountedFare = 25;
+            }
+
+            const discountAmount = roundMoney(Math.max(0, fullFare - discountedFare));
 
             passengers.push({
                 category: category,
