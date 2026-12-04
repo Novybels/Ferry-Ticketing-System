@@ -224,6 +224,7 @@ switch ($action) {
         $childCount    = (int)($data['child_count'] ?? 0);
         $seniorCount   = (int)($data['senior_count'] ?? 0);
         $studentCount  = (int)($data['student_count'] ?? 0);
+        $discountIdConfirmed = !empty($data['discount_id_confirmed']);
         $childAges     = $data['child_ages'] ?? [];
         $paxType       = $data['passenger_type'] ?? 'regular';
         $total         = (float)($data['total_amount'] ?? 0);
@@ -236,6 +237,9 @@ switch ($action) {
         if ($regularCount < 0 || $childCount < 0 || $seniorCount < 0 || $studentCount < 0 ||
             $paxCount !== ($regularCount + $childCount + $seniorCount + $studentCount)) {
             respond(['error' => 'Traveler counts do not match the passenger total'], 400);
+        }
+        if (($seniorCount > 0 || $studentCount > 0) && !$discountIdConfirmed) {
+            respond(['error' => 'Confirm that valid Senior/Student eligibility documents will be presented'], 400);
         }
         if (!is_array($childAges) || count($childAges) !== $childCount) {
             respond(['error' => 'Please provide an age for every child passenger'], 400);
