@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking History | Sail Visayas</title>
+    <script>
+    (function () {
+        fetch('api.php?action=me')
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (!data.user) window.location.replace('auth.html?redirect=booking-history.html');
+            })
+            .catch(function () {
+                window.location.replace('auth.html?redirect=booking-history.html');
+            });
+    })();
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header id="navbar">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <span>SAIL VISAYAS.</span>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="book.html">Book a Trip</a></li>
+            </ul>
+            <div id="user-menu"></div>
+        </nav>
+    </header>
+
+    <main class="booking-history-main">
+        <div class="booking-history-heading">
+            <div>
+                <h1>Booking History</h1>
+                <p>Your bookings are private and visible only to the account signed in here.</p>
+            </div>
+            <a href="book.html" class="btn-primary">＋ Book a Trip</a>
+        </div>
+        <div id="booking-history-message" class="booking-history-message">Loading your bookings…</div>
+        <div id="booking-history-list" class="booking-history-list"></div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script src="js/booking-history.js?v=20261204-1"></script>
+</body>
+</html>
