@@ -1320,3 +1320,9 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
     .sort-tabs { gap: 4px; padding: 4px; }
     .sort-tabs .sort-btn { padding: 9px 5px; font-size: .8rem; }
 }
+
+
+/* Remove any legacy booking reminder still present in an older HTML copy. */
+.demo-trip-notice {
+    display: none !important;
+}
