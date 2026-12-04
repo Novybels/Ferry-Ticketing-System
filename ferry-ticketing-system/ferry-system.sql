@@ -66,10 +66,13 @@ CREATE TABLE bookings (
     departure_date DATE NOT NULL,
     seats JSON NOT NULL,          -- e.g. ["A1","A2"]
     passenger_count INT NOT NULL,
-    adult_count INT UNSIGNED NOT NULL DEFAULT 1,
+    regular_count INT UNSIGNED NOT NULL DEFAULT 1,
     child_count INT UNSIGNED NOT NULL DEFAULT 0,
     senior_count INT UNSIGNED NOT NULL DEFAULT 0,
+    student_count INT UNSIGNED NOT NULL DEFAULT 0,
+    child_ages JSON DEFAULT NULL,
     passenger_type ENUM('regular','student','senior') DEFAULT 'regular',
+    discount_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     total_amount DECIMAL(10,2) NOT NULL,
     status ENUM('Pending','Confirmed','Checked In') DEFAULT 'Pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -142,7 +145,8 @@ INSERT INTO ports (name, city, province, pier) VALUES
 ('Siargao Port', 'Dapa', 'Surigao del Norte', 'Dapa'),
 ('Nasipit Port', 'Nasipit', 'Agusan del Norte', 'Municipal Port'),
 ('Ozamiz Port', 'Ozamiz', 'Misamis Occidental', 'City Port'),
-('Iligan Port', 'Iligan', 'Lanao del Norte', 'City Port');
+('Iligan Port', 'Iligan', 'Lanao del Norte', 'City Port'),
+('Muelle Osmeña Wharf', 'Lapu-Lapu City', 'Cebu', 'Muelle Osmeña Wharf');
 
 -- Routes (sample of 30+ routes)
 -- 2GO Travel
