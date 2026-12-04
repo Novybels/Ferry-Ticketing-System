@@ -32,13 +32,15 @@ $(document).ready(function () {
         bookings.forEach(function (b, i) {
             let seats = '—';
             try { seats = (JSON.parse(b.seats) || []).join(', '); } catch (e) {}
-            const adultCount = Number(b.adult_count ?? b.passenger_count ?? 0);
+            const regularCount = Number(b.regular_count ?? b.passenger_count ?? 0);
             const childCount = Number(b.child_count ?? 0);
             const seniorCount = Number(b.senior_count ?? 0);
+            const studentCount = Number(b.student_count ?? 0);
             const travelerBreakdown = [
-                adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+                regularCount > 0 ? regularCount + (regularCount === 1 ? ' Regular' : ' Regulars') : '',
                 childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
-                seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+                seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : '',
+                studentCount > 0 ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
             ].filter(Boolean).join(', ');
             const statusClass = b.status === 'Checked In' ? 'status-checkedin'
                                 : b.status === 'Confirmed'  ? 'status-confirmed'
@@ -95,16 +97,18 @@ $(document).ready(function () {
     $('#export-csv').on('click', function () {
         $.get(API + '?action=admin_bookings', function (bookings) {
             if (!bookings.length) { alert('No bookings to export.'); return; }
-            let csv = 'Reference,Name,Email,Route,Adults,Children,Seniors,Seats,Departure Date,Total,Status\n';
+            let csv = 'Reference,Name,Email,Route,Regulars,Children,Seniors,Students,Seats,Departure Date,Discount,Total,Status\n';
             bookings.forEach(function (b) {
                 let seats = '""';
                 try { seats = '"' + (JSON.parse(b.seats) || []).join(' ') + '"'; } catch (e) {}
                 csv += [b.id, b.passenger_name, b.passenger_email,
                         '"' + b.origin + ' → ' + b.destination + '"',
-                        Number(b.adult_count ?? b.passenger_count ?? 0),
+                        Number(b.regular_count ?? b.passenger_count ?? 0),
                         Number(b.child_count ?? 0),
                         Number(b.senior_count ?? 0),
-                        seats, b.departure_date, parseFloat(b.total_amount).toFixed(2), b.status].join(',') + '\n';
+                        Number(b.student_count ?? 0),
+                        seats, b.departure_date, parseFloat(b.discount_total || 0).toFixed(2),
+                        parseFloat(b.total_amount).toFixed(2), b.status].join(',') + '\n';
             });
             const blob = new Blob([csv], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
