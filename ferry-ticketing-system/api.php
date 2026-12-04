@@ -183,7 +183,8 @@ switch ($action) {
         $originId = $_GET['origin_port_id'] ?? null;
         $destId = $_GET['destination_port_id'] ?? null;
 
-        $sql = 'SELECT r.id, r.base_fare, r.duration_hours,
+        $sql = 'SELECT r.id, r.origin_port_id, r.destination_port_id,
+                       r.base_fare, r.duration_hours,
                        o.name AS operator, o.type AS operator_type,
                        p1.name AS origin, p1.city AS origin_city,
                        p2.name AS destination, p2.city AS destination_city
