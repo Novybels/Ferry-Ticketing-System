@@ -7,6 +7,21 @@ window.API = window.API || 'api.php';
 
 $(document).ready(function () {
 
+    // --- REMOVE LEGACY PUBLIC MANIFEST NAVIGATION ---
+    // Run on every page before any login-menu checks.
+    $('#navbar nav a').filter(function () {
+        const href = String($(this).attr('href') || '').toLowerCase();
+        const label = $(this).text().trim().toLowerCase();
+        return href.includes('manifest.html') || label === 'manifest';
+    }).each(function () {
+        $(this).closest('li').remove();
+        $(this).remove();
+    });
+    $('[id*="manifest"], [class*="manifest"]').filter(function () {
+        return !$(this).is('script, style');
+    }).remove();
+
+
     // --- FETCH CURRENT USER ---
     function loadUserMenu() {
         $.get(API + '?action=me', function (res) {
