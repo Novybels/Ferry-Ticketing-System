@@ -3,6 +3,15 @@
 // ============================================================
 
 $(document).ready(function () {
+    
+    // Remove the old reminder even if an older book.html still contains it.
+    $('.demo-trip-notice').remove();
+    $('p').filter(function () {
+        return $(this).text().includes(
+            'Some routes, fares, durations and departure times are demonstrations'
+        );
+    }).remove();
+
 
     // --- STATE ---
     let allRoutes = [];
@@ -319,41 +328,100 @@ $(document).ready(function () {
     });
 
     // --- SORTING ---
-    function updateSortPresentation() {
-        const labels = {
-            recommended: 'Recommended',
-            cheapest: 'Cheapest',
-            fastest: 'Fastest'
-        };
-        const descriptions = {
-            recommended: 'Balanced fare and travel time',
-            cheapest: 'Lowest estimated total fare first',
-            fastest: 'Shortest travel time first'
-        };
+    const sortLabels = {
+        recommended: 'Recommended',
+        cheapest: 'Cheapest',
+        fastest: 'Fastest'
+    };
+    const sortDescriptions = {
+        recommended: 'Balanced fare and travel time',
+        cheapest: 'Lowest estimated total fare first',
+        fastest: 'Shortest travel time first'
+    };
 
-        $('.sort-btn').each(function () {
-            const selected = $(this).data('sort') === currentSort;
-            $(this)
-                .toggleClass('active', selected)
-                .attr('aria-pressed', selected ? 'true' : 'false');
+    function updateSortPresentation() {
+        document.querySelectorAll('.sort-btn').forEach(function (button) {
+            const selected = button.getAttribute('data-sort') === currentSort;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
 
-        $('#sort-status').text(
-            'Sorted by ' + labels[currentSort] + ' — ' + descriptions[currentSort]
-        );
+        const status = document.getElementById('sort-status');
+        if (status) {
+            status.textContent = 'Sorted by ' + sortLabels[currentSort] +
+                ' — ' + sortDescriptions[currentSort];
+        }
     }
 
-    updateSortPresentation();
+    // Sort cards already on screen; this works independently of AJAX.
+    function sortVisibleJourneyCards() {
+        const list = document.getElementById('results-list');
+        if (!list) return;
 
-    // Delegate the click so sorting continues to work if controls are rebuilt.
-    $(document).on('click', '.sort-btn', function () {
-        const selectedSort = String($(this).data('sort') || '');
-        if (!['recommended', 'cheapest', 'fastest'].includes(selectedSort)) return;
+        const cards = Array.from(list.querySelectorAll('.journey-card'));
+        if (cards.length < 2) return;
 
+        function value(card, attribute) {
+            const number = Number(card.getAttribute(attribute));
+            return Number.isFinite(number) ? number : Number.MAX_SAFE_INTEGER;
+        }
+
+        if (currentSort === 'cheapest') {
+            cards.sort(function (a, b) {
+                return (value(a, 'data-sort-fare') - value(b, 'data-sort-fare')) ||
+                    (value(a, 'data-sort-duration') - value(b, 'data-sort-duration'));
+            });
+        } else if (currentSort === 'fastest') {
+            cards.sort(function (a, b) {
+                return (value(a, 'data-sort-duration') - value(b, 'data-sort-duration')) ||
+                    (value(a, 'data-sort-fare') - value(b, 'data-sort-fare'));
+            });
+        } else {
+            const fares = cards.map(function (card) { return value(card, 'data-sort-fare'); });
+            const durations = cards.map(function (card) { return value(card, 'data-sort-duration'); });
+            const minFare = Math.min.apply(null, fares);
+            const maxFare = Math.max.apply(null, fares);
+            const minDuration = Math.min.apply(null, durations);
+            const maxDuration = Math.max.apply(null, durations);
+
+            function normalize(number, minimum, maximum) {
+                return maximum === minimum ? 0 : (number - minimum) / (maximum - minimum);
+            }
+
+            function score(card) {
+                return normalize(value(card, 'data-sort-fare'), minFare, maxFare) * 0.65 +
+                    normalize(value(card, 'data-sort-duration'), minDuration, maxDuration) * 0.35;
+            }
+
+            cards.sort(function (a, b) {
+                return (score(a) - score(b)) ||
+                    (value(a, 'data-sort-fare') - value(b, 'data-sort-fare')) ||
+                    (value(a, 'data-sort-duration') - value(b, 'data-sort-duration'));
+            });
+        }
+
+        cards.forEach(function (card) {
+            list.appendChild(card);
+        });
+    }
+
+    // Native delegated clicks still work after the results list is redrawn.
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest
+            ? event.target.closest('.sort-btn')
+            : null;
+        if (!button) return;
+
+        const selectedSort = button.getAttribute('data-sort');
+        if (!Object.prototype.hasOwnProperty.call(sortLabels, selectedSort)) return;
+
+        event.preventDefault();
         currentSort = selectedSort;
         updateSortPresentation();
-        renderResults();
+        sortVisibleJourneyCards();
     });
+
+    updateSortPresentation();
 
     // --- CORE RENDER LOGIC ---
     function renderResults() {
@@ -526,7 +594,7 @@ $(document).ready(function () {
                     : 'No category discount available for these passenger ages';
                 
                 $list.append(`
-                    <div class="journey-card">
+                    <div class="journey-card" data-sort-fare="${Number(totalPrice)}" data-sort-duration="${Number(j.duration)}">
                         <div class="journey-header">
                             <span class="operator-name">${j.operator}</span>
                             <span class="rating">⭐ 4.8 <span style="color:#999; font-weight:400;">(Sample)</span></span>
@@ -563,6 +631,8 @@ $(document).ready(function () {
                     </div>
                 `);
             });
+            sortVisibleJourneyCards();
+
 
     }
 
