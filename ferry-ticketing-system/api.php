@@ -175,6 +175,9 @@ switch ($action) {
         $departureDate = $data['departure_date'] ?? '';
         $seats         = $data['seats'] ?? [];
         $paxCount      = (int)($data['passenger_count'] ?? 1);
+        $adultCount    = (int)($data['adult_count'] ?? $paxCount);
+        $childCount    = (int)($data['child_count'] ?? 0);
+        $seniorCount   = (int)($data['senior_count'] ?? 0);
         $paxType       = $data['passenger_type'] ?? 'regular';
         $total         = (float)($data['total_amount'] ?? 0);
         $name          = trim($data['passenger_name'] ?? $_SESSION['name']);
@@ -182,6 +185,10 @@ switch ($action) {
 
         if (!$routeId || !$scheduleId || empty($seats) || $paxCount < 1) {
             respond(['error' => 'Missing booking data'], 400);
+        }
+        if ($adultCount < 1 || $childCount < 0 || $seniorCount < 0 ||
+            $paxCount !== ($adultCount + $childCount + $seniorCount)) {
+            respond(['error' => 'Traveler counts do not match the passenger total'], 400);
         }
         if (count($seats) !== $paxCount) {
             respond(['error' => 'Seat count mismatch'], 400);
@@ -218,12 +225,13 @@ switch ($action) {
         try {
             $stmt = $pdo->prepare('INSERT INTO bookings
                 (id, user_id, passenger_name, passenger_email, route_id, schedule_id,
-                 departure_date, seats, passenger_count, passenger_type, total_amount, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Confirmed")');
+                 departure_date, seats, passenger_count, adult_count, child_count, senior_count,
+                 passenger_type, total_amount, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Confirmed")');
             $stmt->execute([
                 $bookingId, $_SESSION['user_id'], $name, $email,
                 $routeId, $scheduleId, $departureDate, json_encode($seats),
-                $paxCount, $paxType, $total
+                $paxCount, $adultCount, $childCount, $seniorCount, $paxType, $total
             ]);
 
             $seatStmt = $pdo->prepare('INSERT INTO booked_seats
