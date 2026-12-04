@@ -1275,7 +1275,7 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
 }
 
 
-/* --- BOOKING SORT STATE + DEMO ROUTE NOTICE --- */
+/* --- BOOKING SORT STATE --- */
 .sort-tabs {
     gap: 8px;
     border: 1px solid #e5e9ef;
@@ -1315,17 +1315,6 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
     color: #23415c;
     font-size: .88rem;
     font-weight: 700;
-}
-.demo-trip-notice {
-    margin: 0 0 14px;
-    padding: 12px 14px;
-    border: 1px solid #f0d58a;
-    border-left: 4px solid #d69e22;
-    border-radius: 8px;
-    background: #fff9e8;
-    color: #6d5314;
-    font-size: .84rem;
-    line-height: 1.5;
 }
 @media (max-width: 520px) {
     .sort-tabs { gap: 4px; padding: 4px; }
