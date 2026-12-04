@@ -9,12 +9,12 @@ $(document).ready(function () {
         $.get(API + '?action=admin_bookings', function (bookings) {
             renderTable(bookings);
         }).fail(function () {
-            $('#manifest-body').html('<tr><td colspan="10" style="text-align:center; color:#c0392b;">Failed to load bookings. Are you logged in as admin?</td></tr>');
+            $('#bookings-body').html('<tr><td colspan="10" style="text-align:center; color:#c0392b;">Failed to load bookings. Are you logged in as admin?</td></tr>');
         });
     }
 
     function renderTable(bookings) {
-        const $body = $('#manifest-body').empty();
+        const $body = $('#bookings-body').empty();
 
         const total   = bookings.length;
         const checked = bookings.filter(function (b) { return b.status === 'Checked In'; }).length;
@@ -113,7 +113,7 @@ $(document).ready(function () {
             const blob = new Blob([csv], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url; a.download = 'sail-visayas-manifest.csv'; a.click();
+            a.href = url; a.download = 'sail-visayas-bookings.csv'; a.click();
             URL.revokeObjectURL(url);
         });
     });
