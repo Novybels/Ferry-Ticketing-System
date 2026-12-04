@@ -335,6 +335,23 @@ $(document).ready(function () {
                 };
             });
 
+        // Estimate the same total shown on each trip card so "Cheapest"
+        // sorts by the passenger total, including the terminal fee and
+        // any eligible fare reductions, not just the stored base fare.
+        journeys.forEach(function (journey) {
+            if (window.FerryFareRules && typeof window.FerryFareRules.calculate === 'function') {
+                journey.estimated_total = window.FerryFareRules.calculate(
+                    journey.operator,
+                    journey.base_fare,
+                    travelers,
+                    childAges,
+                    25
+                ).totalAmount;
+            } else {
+                journey.estimated_total = (journey.base_fare + 25) * totalPax;
+            }
+        });
+
             // 3. Apply Time Filters
             if (activeFilters.times.length > 0) {
                 journeys = journeys.filter(function (j) {
@@ -349,7 +366,7 @@ $(document).ready(function () {
             // 4. Sorting
             if (currentSort === 'cheapest') {
                 journeys.sort(function (a, b) {
-                    return (a.base_fare - b.base_fare) || (a.duration - b.duration);
+                    return (a.estimated_total - b.estimated_total) || (a.duration - b.duration);
                 });
             } else if (currentSort === 'fastest') {
                 journeys.sort(function (a, b) {
@@ -358,8 +375,8 @@ $(document).ready(function () {
             } else {
                 // Recommended balances fare and trip duration.
                 journeys.sort(function (a, b) {
-                    const scoreA = (a.base_fare * 0.65) + (a.duration * 120 * 0.35);
-                    const scoreB = (b.base_fare * 0.65) + (b.duration * 120 * 0.35);
+                    const scoreA = (a.estimated_total * 0.65) + (a.duration * 120 * 0.35);
+                    const scoreB = (b.estimated_total * 0.65) + (b.duration * 120 * 0.35);
                     return (scoreA - scoreB) || (a.duration - b.duration) || (a.base_fare - b.base_fare);
                 });
             }
