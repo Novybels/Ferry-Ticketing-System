@@ -22,7 +22,8 @@
         // calculator applies the 20% discount to that stored fare only.
         if (category === 'seniors') return 20;
 
-        if (category !== 'children' || !Number.isInteger(Number(childAge))) {
+        if (category !== 'children' || childAge === null || childAge === undefined ||
+            childAge === '' || !Number.isInteger(Number(childAge))) {
             return 0;
         }
 
@@ -78,7 +79,8 @@
             addPassenger('regulars', 'Regular');
         }
         (childAges || []).forEach(function (age, index) {
-            addPassenger('children', 'Child ' + (index + 1), Number(age));
+            addPassenger('children', 'Child ' + (index + 1),
+                age === null || age === undefined || age === '' ? null : Number(age));
         });
         for (let i = 0; i < Number(counts.seniors || 0); i++) {
             addPassenger('seniors', 'Senior');
