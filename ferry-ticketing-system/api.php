@@ -52,6 +52,51 @@ function requireAdmin() {
     }
 }
 
+function passengerDiscountPercent($operator, $category, $childAge = null) {
+    $name = strtolower((string)$operator);
+
+    // RA 11314: 20% on domestic regular fares for qualified enrolled students.
+    if ($category === 'students') return 20;
+
+    // RA 9994: 20% senior-citizen discount on the stored base fare.
+    // The current routes table does not itemize VAT separately.
+    if ($category === 'seniors') return 20;
+
+    if ($category !== 'children' || !is_numeric($childAge)) return 0;
+    $age = (int)$childAge;
+
+    // Operator-published child rates. Do not infer a discount outside
+    // the operator's published age band.
+    if (strpos($name, 'cokaliong') !== false) {
+        if ($age <= 2) return 100;
+        if ($age <= 11) return 50;
+    }
+    if (strpos($name, 'supercat') !== false && $age >= 3 && $age <= 11) return 50;
+    if (strpos($name, 'montenegro') !== false && $age >= 3 && $age <= 7) return 50;
+
+    if (strpos($name, 'fastcat') !== false) {
+        if ($age <= 3) return 100;
+        if ($age >= 4 && $age <= 7) return 20;
+    }
+
+    // Other carriers publish age/height-specific, ticket-office-only,
+    // or unquantified child rates. Their percentage is not guessed here.
+    return 0;
+}
+
+function passengerFare($operator, $category, $baseFare, $childAge = null) {
+    $discount = passengerDiscountPercent($operator, $category, $childAge);
+    $fare = round((float)$baseFare * (1 - ($discount / 100)), 2);
+
+    // SuperCat publishes a flat PHP 25 infant fee for ages 1-2.
+    if ($category === 'children' && stripos((string)$operator, 'supercat') !== false &&
+        (int)$childAge === 2) {
+        $fare = 25.00;
+    }
+
+    return $fare;
+}
+
 // --- ROUTER ---
 $action = $_GET['action'] ?? '';
 
@@ -174,10 +219,13 @@ switch ($action) {
         $scheduleId    = (int)($data['schedule_id'] ?? 0);
         $departureDate = $data['departure_date'] ?? '';
         $seats         = $data['seats'] ?? [];
-        $paxCount      = (int)($data['passenger_count'] ?? 1);
-        $adultCount    = (int)($data['adult_count'] ?? $paxCount);
+        $paxCount      = (int)($data['passenger_count'] ?? 0);
+        $regularCount  = (int)($data['regular_count'] ?? 0);
         $childCount    = (int)($data['child_count'] ?? 0);
         $seniorCount   = (int)($data['senior_count'] ?? 0);
+        $studentCount  = (int)($data['student_count'] ?? 0);
+        $discountIdConfirmed = !empty($data['discount_id_confirmed']);
+        $childAges     = $data['child_ages'] ?? [];
         $paxType       = $data['passenger_type'] ?? 'regular';
         $total         = (float)($data['total_amount'] ?? 0);
         $name          = trim($data['passenger_name'] ?? $_SESSION['name']);
@@ -186,9 +234,20 @@ switch ($action) {
         if (!$routeId || !$scheduleId || empty($seats) || $paxCount < 1) {
             respond(['error' => 'Missing booking data'], 400);
         }
-        if ($adultCount < 1 || $childCount < 0 || $seniorCount < 0 ||
-            $paxCount !== ($adultCount + $childCount + $seniorCount)) {
+        if ($regularCount < 0 || $childCount < 0 || $seniorCount < 0 || $studentCount < 0 ||
+            $paxCount !== ($regularCount + $childCount + $seniorCount + $studentCount)) {
             respond(['error' => 'Traveler counts do not match the passenger total'], 400);
+        }
+        if (($seniorCount > 0 || $studentCount > 0) && !$discountIdConfirmed) {
+            respond(['error' => 'Confirm that valid Senior/Student eligibility documents will be presented'], 400);
+        }
+        if (!is_array($childAges) || count($childAges) !== $childCount) {
+            respond(['error' => 'Please provide an age for every child passenger'], 400);
+        }
+        foreach ($childAges as $age) {
+            if (!is_numeric($age) || (int)$age < 2 || (int)$age > 11 || (string)(int)$age !== (string)$age) {
+                respond(['error' => 'Child ages must be whole numbers from 2 to 11'], 400);
+            }
         }
         if (count($seats) !== $paxCount) {
             respond(['error' => 'Seat count mismatch'], 400);
@@ -199,8 +258,12 @@ switch ($action) {
             respond(['error' => 'Invalid departure date format'], 400);
         }
         // Look up schedule time to build a full datetime
-        $stmtSched = $pdo->prepare('SELECT departure_time FROM schedules WHERE id = ?');
-        $stmtSched->execute([$scheduleId]);
+        $stmtSched = $pdo->prepare('SELECT s.departure_time, r.base_fare, o.name AS operator
+            FROM schedules s
+            JOIN routes r ON r.id = s.route_id
+            JOIN operators o ON o.id = r.operator_id
+            WHERE s.id = ? AND r.id = ?');
+        $stmtSched->execute([$scheduleId, $routeId]);
         $schedRow = $stmtSched->fetch();
         if (!$schedRow) respond(['error' => 'Invalid schedule'], 400);
 
@@ -211,6 +274,41 @@ switch ($action) {
         if ($departureDateTime < (time() - 60)) { // 60s grace for clock drift
             respond(['error' => 'Departure time has already passed. Please pick a later sailing.'], 400);
         }
+
+        // Recalculate fares on the server so the submitted total cannot
+        // override the operator/category discount rules.
+        $baseFare = (float)$schedRow['base_fare'];
+        $operator = $schedRow['operator'];
+        $fareSubtotal = 0;
+        $discountTotal = 0;
+
+        for ($i = 0; $i < $regularCount; $i++) {
+            $fare = passengerFare($operator, 'regulars', $baseFare);
+            $fareSubtotal += $fare;
+            $discountTotal += round($baseFare - $fare, 2);
+        }
+        foreach ($childAges as $age) {
+            $fare = passengerFare($operator, 'children', $baseFare, (int)$age);
+            $fareSubtotal += $fare;
+            $discountTotal += round($baseFare - $fare, 2);
+        }
+        for ($i = 0; $i < $seniorCount; $i++) {
+            $fare = passengerFare($operator, 'seniors', $baseFare);
+            $fareSubtotal += $fare;
+            $discountTotal += round($baseFare - $fare, 2);
+        }
+        for ($i = 0; $i < $studentCount; $i++) {
+            $fare = passengerFare($operator, 'students', $baseFare);
+            $fareSubtotal += $fare;
+            $discountTotal += round($baseFare - $fare, 2);
+        }
+
+        $terminalFeeTotal = round(25 * $paxCount, 2);
+        $expectedTotal = round($fareSubtotal + $terminalFeeTotal, 2);
+        if (abs($total - $expectedTotal) > 0.02) {
+            respond(['error' => 'The fare total changed. Please return to the trip search and review the latest fare.'], 400);
+        }
+        $total = $expectedTotal;
 
         // Check seat availability
         $placeholders = implode(',', array_fill(0, count($seats), '?'));
@@ -225,13 +323,15 @@ switch ($action) {
         try {
             $stmt = $pdo->prepare('INSERT INTO bookings
                 (id, user_id, passenger_name, passenger_email, route_id, schedule_id,
-                 departure_date, seats, passenger_count, adult_count, child_count, senior_count,
-                 passenger_type, total_amount, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Confirmed")');
+                 departure_date, seats, passenger_count, regular_count, child_count, senior_count,
+                 student_count, child_ages, passenger_type, discount_total, total_amount, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Confirmed")');
             $stmt->execute([
                 $bookingId, $_SESSION['user_id'], $name, $email,
                 $routeId, $scheduleId, $departureDate, json_encode($seats),
-                $paxCount, $adultCount, $childCount, $seniorCount, $paxType, $total
+                $paxCount, $regularCount, $childCount, $seniorCount, $studentCount,
+                json_encode(array_map('intval', $childAges)), $paxType,
+                round($discountTotal, 2), $total
             ]);
 
             $seatStmt = $pdo->prepare('INSERT INTO booked_seats
