@@ -4,7 +4,12 @@
 // ============================================================
 
 $(document).ready(function () {
-    const draft = JSON.parse(sessionStorage.getItem('ferryDraft'));
+    let draft;
+    try {
+        draft = JSON.parse(sessionStorage.getItem('ferryDraft') || 'null');
+    } catch (error) {
+        draft = null;
+    }
 
     if (!draft) {
         alert('No booking in progress. Please start from the booking page.');
@@ -12,41 +17,111 @@ $(document).ready(function () {
         return;
     }
 
-    const regularCount = Number(draft.regular_count ?? draft.passengers ?? 1);
-    const childCount = Number(draft.child_count ?? 0);
-    const seniorCount = Number(draft.senior_count ?? 0);
-    const studentCount = Number(draft.student_count ?? 0);
-    const childAges = Array.isArray(draft.child_ages) ? draft.child_ages : [];
-    const travelerSummary = draft.traveler_summary || [
+    // Normalize possibly stale drafts saved by an older version of booking.js.
+    function readCount(value) {
+        if (value === null || value === undefined || value === '') return null;
+        const number = Number(value);
+        return Number.isSafeInteger(number) && number >= 0 ? number : null;
+    }
+
+    const savedPassengerCount = readCount(draft.passengers);
+    const childCount = readCount(draft.child_count) ?? 0;
+    const seniorCount = readCount(draft.senior_count) ?? 0;
+    const studentCount = readCount(draft.student_count) ?? 0;
+    const otherTravelerCount = childCount + seniorCount + studentCount;
+    let regularCount = readCount(draft.regular_count);
+
+    // If regular_count is missing/invalid, or the stored categories don't
+    // reconcile with the stored total, derive regulars as the remainder.
+    if (savedPassengerCount !== null &&
+        (regularCount === null || regularCount + otherTravelerCount !== savedPassengerCount)) {
+        const inferredRegularCount = savedPassengerCount - otherTravelerCount;
+        if (inferredRegularCount >= 0) regularCount = inferredRegularCount;
+    }
+    if (regularCount === null) regularCount = 0;
+
+    // The category counts are authoritative for this page. This prevents an
+    // old/null passenger total from disagreeing with the seat limit and API.
+    const passengerCount = regularCount + childCount + seniorCount + studentCount;
+
+    if (passengerCount < 1) {
+        alert('The saved traveler counts are invalid. Please return to Book a Trip and start a new booking.');
+        sessionStorage.removeItem('ferryDraft');
+        window.location.href = 'book.html';
+        return;
+    }
+
+    const rawChildAges = Array.isArray(draft.child_ages) ? draft.child_ages : [];
+    const childAges = Array.from({ length: childCount }, function (_, index) {
+        const age = rawChildAges[index];
+        if (age === null || age === undefined || age === '') return null;
+        const number = Number(age);
+        return Number.isInteger(number) && number >= 2 && number <= 11 ? number : null;
+    });
+
+    const travelerSummary = [
         regularCount ? regularCount + (regularCount === 1 ? ' Regular' : ' Regulars') : '',
         childCount ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
         seniorCount ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : '',
         studentCount ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
     ].filter(Boolean).join(', ');
 
-    const passengerFares = Array.isArray(draft.passenger_fares) ? draft.passenger_fares : [];
-    const fallbackFares = [];
-    for (let i = 0; i < regularCount; i++) fallbackFares.push({ label: 'Regular', fare: Number(draft.base_fare) });
-    for (let i = 0; i < childCount; i++) fallbackFares.push({ label: 'Child', fare: Number(draft.base_fare) });
-    for (let i = 0; i < seniorCount; i++) fallbackFares.push({ label: 'Senior', fare: Number(draft.base_fare) });
-    for (let i = 0; i < studentCount; i++) fallbackFares.push({ label: 'Student', fare: Number(draft.base_fare) });
-    const fares = passengerFares.length === Number(draft.passengers) ? passengerFares : fallbackFares;
+    const baseFare = Number(draft.base_fare);
+    if (!Number.isFinite(baseFare) || baseFare < 0) {
+        alert('The trip fare is missing or invalid. Please return to Book a Trip and choose the trip again.');
+        window.location.href = 'book.html';
+        return;
+    }
 
-    const fareSubtotal = Number(draft.fare_subtotal ?? fares.reduce(function (sum, item) {
-        return sum + Number(item.fare || 0);
-    }, 0));
-    const terminalFeeTotal = Number(draft.terminal_fee_total ?? (Number(draft.terminal_fee || 25) * Number(draft.passengers)));
-    const totalAmount = Number(draft.total_amount ?? (fareSubtotal + terminalFeeTotal));
+    // Always recalculate fares here using the same shared rules as Book a Trip.
+    // Do not trust a stale passenger_fares array or silently fall back to full fare.
+    if (!window.FerryFareRules || typeof window.FerryFareRules.calculate !== 'function') {
+        alert('Fare rules could not be loaded. Please refresh the page or check js/fare-rules.js.');
+        return;
+    }
+
+    const pricing = window.FerryFareRules.calculate(
+        draft.operator,
+        baseFare,
+        {
+            regulars: regularCount,
+            children: childCount,
+            seniors: seniorCount,
+            students: studentCount
+        },
+        childAges,
+        25
+    );
+
+    const fares = pricing.passengers;
+    const fareSubtotal = pricing.fareSubtotal;
+    const terminalFeeTotal = pricing.terminalFeeTotal;
+    const totalAmount = pricing.totalAmount;
+
+    // Keep the normalized draft in sync so subsequent steps use identical counts.
+    draft.passengers = passengerCount;
+    draft.regular_count = regularCount;
+    draft.child_count = childCount;
+    draft.senior_count = seniorCount;
+    draft.student_count = studentCount;
+    draft.child_ages = childAges;
+    draft.passenger_fares = fares;
+    draft.fare_subtotal = fareSubtotal;
+    draft.discount_total = pricing.discountTotal;
+    draft.terminal_fee_total = terminalFeeTotal;
+    draft.total_amount = totalAmount;
+    sessionStorage.setItem('ferryDraft', JSON.stringify(draft));
 
     $('#sailing-info').html(`
-        <p><strong>Route:</strong> ${draft.route_label}</p>
-        <p><strong>Operator:</strong> ${draft.operator}</p>
-        <p><strong>Departure:</strong> ${draft.departure_time}</p>
-        <p><strong>Date:</strong> ${draft.departure_date}</p>
-        <p><strong>Passengers:</strong> ${draft.passengers} (${travelerSummary})</p>
+        <p><strong>Route:</strong> ${draft.route_label || ''}</p>
+        <p><strong>Operator:</strong> ${draft.operator || ''}</p>
+        <p><strong>Departure:</strong> ${draft.departure_time || ''}</p>
+        <p><strong>Date:</strong> ${draft.departure_date || ''}</p>
+        <p><strong>Passengers:</strong> ${passengerCount} (${travelerSummary})</p>
         <p><strong>Passenger fares:</strong> ₱${fareSubtotal.toFixed(2)}</p>
-        <p><strong>Discounts:</strong> ₱${Number(draft.discount_total || 0).toFixed(2)}</p>
+        <p><strong>Discounts:</strong> ₱${Number(pricing.discountTotal || 0).toFixed(2)}</p>
         <p><strong>Terminal fees:</strong> ₱${terminalFeeTotal.toFixed(2)}</p>
+        <p><strong>Total:</strong> ₱${totalAmount.toFixed(2)}</p>
     `);
 
     $.get(API + '?action=booked_seats', {
@@ -54,7 +129,7 @@ $(document).ready(function () {
         schedule_id: draft.schedule_id,
         departure_date: draft.departure_date
     }, function (bookedSeats) {
-        renderSeatMap(bookedSeats);
+        renderSeatMap(Array.isArray(bookedSeats) ? bookedSeats : []);
     }).fail(function () {
         renderSeatMap([]);
     });
@@ -93,8 +168,8 @@ $(document).ready(function () {
                 $seat.removeClass('seat-selected');
                 selectedSeats = selectedSeats.filter(function (value) { return value !== seatId; });
             } else {
-                if (selectedSeats.length >= Number(draft.passengers)) {
-                    alert('You can only select ' + draft.passengers + ' seat(s).');
+                if (selectedSeats.length >= passengerCount) {
+                    alert('You can only select ' + passengerCount + ' seat(s).');
                     return;
                 }
                 $seat.addClass('seat-selected');
@@ -112,7 +187,7 @@ $(document).ready(function () {
         } else {
             let html = '<ul>';
             selectedSeats.forEach(function (seatId, index) {
-                const passenger = fares[index] || { label: 'Passenger', fare: Number(draft.base_fare) };
+                const passenger = fares[index] || { label: 'Passenger', fare: baseFare };
                 html += '<li><span>Seat ' + seatId + ' — ' + passenger.label +
                     '</span><span>₱' + Number(passenger.fare).toFixed(2) + '</span></li>';
             });
@@ -123,18 +198,30 @@ $(document).ready(function () {
         const seatTotal = fares.slice(0, selectedSeats.length).reduce(function (sum, passenger) {
             return sum + Number(passenger.fare || 0);
         }, 0);
-        const grand = seatTotal + terminalFeeTotal;
+        const feesForSelectedSeats = selectedSeats.length * 25;
+        const grand = seatTotal + feesForSelectedSeats;
 
         $('#total-price').html(`
-            <p>Seats (${selectedSeats.length}/${draft.passengers}): <strong>₱${seatTotal.toFixed(2)}</strong></p>
-            <p>Terminal Fees: <strong>₱${terminalFeeTotal.toFixed(2)}</strong></p>
+            <p>Seats (${selectedSeats.length}/${passengerCount}): <strong>₱${seatTotal.toFixed(2)}</strong></p>
+            <p>Terminal Fees: <strong>₱${feesForSelectedSeats.toFixed(2)}</strong></p>
             <h3>Total: ₱${grand.toFixed(2)}</h3>
+            <p style="font-size:0.8rem;color:#666;">Full booking total when all seats are selected: ₱${totalAmount.toFixed(2)}</p>
         `);
     }
 
     $('#confirm-seats').on('click', function () {
-        if (selectedSeats.length !== Number(draft.passengers)) {
-            alert('Please select exactly ' + draft.passengers + ' seat(s).');
+        if (selectedSeats.length !== passengerCount) {
+            alert('Please select exactly ' + passengerCount + ' seat(s).');
+            return;
+        }
+
+        if (childAges.some(function (age) { return age === null; })) {
+            alert('Please return to Book a Trip and select an age for every child.');
+            return;
+        }
+
+        if ((seniorCount > 0 || studentCount > 0) && !Boolean(draft.discount_id_confirmed)) {
+            alert('Please confirm valid Senior/Student eligibility documents on the Book a Trip page.');
             return;
         }
 
@@ -143,7 +230,7 @@ $(document).ready(function () {
             schedule_id: draft.schedule_id,
             departure_date: draft.departure_date,
             seats: selectedSeats,
-            passenger_count: draft.passengers,
+            passenger_count: passengerCount,
             regular_count: regularCount,
             child_count: childCount,
             senior_count: seniorCount,
@@ -182,6 +269,8 @@ $(document).ready(function () {
                         ', Children ' + res.details.child_count +
                         ', Seniors ' + res.details.senior_count +
                         ', Students ' + res.details.student_count + '.';
+                } else {
+                    message += '\n\nYour local API may be outdated. Replace api.php with the latest version from GitHub to see the count breakdown.';
                 }
                 alert(message);
             }
