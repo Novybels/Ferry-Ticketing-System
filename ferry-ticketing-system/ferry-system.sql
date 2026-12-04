@@ -66,6 +66,9 @@ CREATE TABLE bookings (
     departure_date DATE NOT NULL,
     seats JSON NOT NULL,          -- e.g. ["A1","A2"]
     passenger_count INT NOT NULL,
+    adult_count INT UNSIGNED NOT NULL DEFAULT 1,
+    child_count INT UNSIGNED NOT NULL DEFAULT 0,
+    senior_count INT UNSIGNED NOT NULL DEFAULT 0,
     passenger_type ENUM('regular','student','senior') DEFAULT 'regular',
     total_amount DECIMAL(10,2) NOT NULL,
     status ENUM('Pending','Confirmed','Checked In') DEFAULT 'Pending',
