@@ -355,14 +355,19 @@ $(document).ready(function () {
         // any eligible fare reductions, not just the stored base fare.
         journeys.forEach(function (journey) {
             if (window.FerryFareRules && typeof window.FerryFareRules.calculate === 'function') {
-                journey.estimated_total = window.FerryFareRules.calculate(
+                const pricing = window.FerryFareRules.calculate(
                     journey.operator,
                     journey.base_fare,
                     travelers,
                     childAges,
                     25
-                ).totalAmount;
+                );
+                journey.estimated_total = Number(pricing.totalAmount);
             } else {
+                journey.estimated_total = (journey.base_fare + 25) * totalPax;
+            }
+
+            if (!Number.isFinite(journey.estimated_total)) {
                 journey.estimated_total = (journey.base_fare + 25) * totalPax;
             }
         });
