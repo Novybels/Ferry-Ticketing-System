@@ -12,12 +12,21 @@ $(document).ready(function () {
         return;
     }
 
+    const adultCount = Number(draft.adult_count ?? draft.passengers ?? 1);
+    const childCount = Number(draft.child_count ?? 0);
+    const seniorCount = Number(draft.senior_count ?? 0);
+    const travelerSummary = draft.traveler_summary || [
+        adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+        childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
+        seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+    ].filter(Boolean).join(', ');
+
     $('#sailing-info').html(`
         <p><strong>Route:</strong> ${draft.route_label}</p>
         <p><strong>Operator:</strong> ${draft.operator}</p>
         <p><strong>Departure:</strong> ${draft.departure_time}</p>
         <p><strong>Date:</strong> ${draft.departure_date}</p>
-        <p><strong>Passengers:</strong> ${draft.passengers} (${draft.passenger_type})</p>
+        <p><strong>Passengers:</strong> ${draft.passengers} (${travelerSummary})</p>
     `);
 
     $.get(API + '?action=booked_seats', {
@@ -111,6 +120,9 @@ $(document).ready(function () {
             departure_date: draft.departure_date,
             seats: selectedSeats,
             passenger_count: draft.passengers,
+            adult_count: adultCount,
+            child_count: childCount,
+            senior_count: seniorCount,
             passenger_type: draft.passenger_type,
             total_amount: (draft.base_fare * draft.passengers) + (draft.terminal_fee * draft.passengers),
             passenger_name: draft.name,
