@@ -1273,3 +1273,61 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
 @media (max-width: 380px) {
     .booking-history-details { grid-template-columns: 1fr; }
 }
+
+
+/* --- BOOKING SORT STATE + DEMO ROUTE NOTICE --- */
+.sort-tabs {
+    gap: 8px;
+    border: 1px solid #e5e9ef;
+    padding: 6px;
+}
+.sort-tabs .sort-btn {
+    min-height: 44px;
+    border: 1px solid transparent;
+    transition: background .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.sort-tabs .sort-btn:hover {
+    background: #edf1f5;
+    color: #1f2937;
+}
+.sort-tabs .sort-btn.active {
+    background: #24364b;
+    color: #fff;
+    border-color: #24364b;
+    box-shadow: 0 3px 9px rgba(36,54,75,.24);
+    font-weight: 800;
+    transform: translateY(-1px);
+}
+.sort-tabs .sort-btn.active::before {
+    content: "✓ ";
+    font-weight: 900;
+}
+.sort-tabs .sort-btn:focus-visible {
+    outline: 3px solid rgba(52,152,219,.5);
+    outline-offset: 2px;
+}
+.sort-status {
+    margin: -8px 0 18px;
+    padding: 9px 12px;
+    border-left: 4px solid #3498db;
+    border-radius: 6px;
+    background: #edf6fc;
+    color: #23415c;
+    font-size: .88rem;
+    font-weight: 700;
+}
+.demo-trip-notice {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid #f0d58a;
+    border-left: 4px solid #d69e22;
+    border-radius: 8px;
+    background: #fff9e8;
+    color: #6d5314;
+    font-size: .84rem;
+    line-height: 1.5;
+}
+@media (max-width: 520px) {
+    .sort-tabs { gap: 4px; padding: 4px; }
+    .sort-tabs .sort-btn { padding: 9px 5px; font-size: .8rem; }
+}
