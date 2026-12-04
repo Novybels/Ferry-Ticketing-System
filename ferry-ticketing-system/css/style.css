@@ -1188,3 +1188,28 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
     #user-menu { gap: 10px; padding-left: 10px; font-size: 0.85rem; }
     .user-greeting { display: none; }
 }
+
+
+/* Seat selection actions: cancel or confirm ticket generation */
+.seat-action-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+.seat-action-buttons button {
+    flex: 1;
+    min-height: 48px;
+}
+.seat-action-buttons .btn-reset {
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.seat-action-buttons .btn-reset:hover { background: #c0392b; }
+@media (max-width: 520px) {
+    .seat-action-buttons { flex-direction: column-reverse; }
+}
