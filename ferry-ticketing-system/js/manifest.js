@@ -46,13 +46,15 @@ $(document).ready(function () {
             g.passengers.forEach(function (p) {
                 let seats = '—';
                 try { seats = (JSON.parse(p.seats) || []).join(', '); } catch (e) {}
-                const adultCount = Number(p.adult_count ?? p.passenger_count ?? 0);
+                const regularCount = Number(p.regular_count ?? p.passenger_count ?? 0);
                 const childCount = Number(p.child_count ?? 0);
                 const seniorCount = Number(p.senior_count ?? 0);
+                const studentCount = Number(p.student_count ?? 0);
                 const breakdown = [
-                    adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+                    regularCount > 0 ? regularCount + (regularCount === 1 ? ' Regular' : ' Regulars') : '',
                     childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
-                    seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+                    seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : '',
+                    studentCount > 0 ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
                 ].filter(Boolean).join(', ');
                 items += `<li><strong>${p.passenger_name}</strong> — ${p.passenger_count} pax (${breakdown}), Seats: ${seats}</li>`;
             });
