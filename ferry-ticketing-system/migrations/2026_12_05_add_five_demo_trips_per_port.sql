@@ -1,5 +1,5 @@
 -- ============================================================
--- Add five extra bookable sample trips for every port
+-- Add five extra bookable sample trips for every origin port
 -- Apply once to the existing ferry_system database.
 --
 -- IMPORTANT:
@@ -7,8 +7,8 @@
 -- that these ferry services, fares, durations, or departure times
 -- are published or operated by real ferry companies.
 --
--- Existing routes and their schedules are left unchanged.
--- No origin -> destination pair already present in routes is reused.
+-- Existing routes and schedules are left unchanged.
+-- Existing origin -> destination pairs are never duplicated.
 -- Re-running this migration does not add more than five demo routes
 -- per origin port.
 -- ============================================================
@@ -24,10 +24,23 @@ WHERE NOT EXISTS (
     WHERE name = 'Sail Visayas Demo Ferries'
 );
 
--- Add up to five new destination pairs from every origin port.
--- Existing origin/destination pairs are skipped even if a different
--- operator already serves them. If there are already some demo routes
--- for an origin, only the remaining number up to five is inserted.
+-- Snapshot existing route pairs before inserting. Temporary snapshots
+-- also avoid reading from the routes target table inside its own INSERT.
+DROP TEMPORARY TABLE IF EXISTS sv_existing_route_pairs;
+CREATE TEMPORARY TABLE sv_existing_route_pairs AS
+SELECT origin_port_id, destination_port_id
+FROM routes;
+
+DROP TEMPORARY TABLE IF EXISTS sv_demo_route_counts;
+CREATE TEMPORARY TABLE sv_demo_route_counts AS
+SELECT operator_id, origin_port_id, COUNT(*) AS route_count
+FROM routes
+GROUP BY operator_id, origin_port_id;
+
+-- Add up to five unused destination pairs for every origin port.
+-- The lowest available destination IDs are picked in a stable order.
+-- If a port already has some routes owned by the demo operator, only
+-- the remaining number up to five is inserted.
 INSERT INTO routes (
     operator_id,
     origin_port_id,
@@ -48,7 +61,7 @@ JOIN ports AS destination
 WHERE demo_operator.name = 'Sail Visayas Demo Ferries'
   AND NOT EXISTS (
       SELECT 1
-      FROM routes AS already_served
+      FROM sv_existing_route_pairs AS already_served
       WHERE already_served.origin_port_id = origin.id
         AND already_served.destination_port_id = destination.id
   )
@@ -59,22 +72,28 @@ WHERE demo_operator.name = 'Sail Visayas Demo Ferries'
         AND earlier_destination.id < destination.id
         AND NOT EXISTS (
             SELECT 1
-            FROM routes AS earlier_route
+            FROM sv_existing_route_pairs AS earlier_route
             WHERE earlier_route.origin_port_id = origin.id
               AND earlier_route.destination_port_id = earlier_destination.id
         )
   ) < GREATEST(
       0,
-      5 - (
-          SELECT COUNT(*)
-          FROM routes AS existing_demo_route
-          WHERE existing_demo_route.operator_id = demo_operator.id
-            AND existing_demo_route.origin_port_id = origin.id
-      )
+      5 - COALESCE((
+          SELECT existing_demo.route_count
+          FROM sv_demo_route_counts AS existing_demo
+          WHERE existing_demo.operator_id = demo_operator.id
+            AND existing_demo.origin_port_id = origin.id
+      ), 0)
   );
 
--- Give each newly added demo route one sample departure time.
--- The times are generated for test coverage and are NOT official schedules.
+-- Snapshot schedules before adding one sample departure per demo route.
+DROP TEMPORARY TABLE IF EXISTS sv_existing_schedule_routes;
+CREATE TEMPORARY TABLE sv_existing_schedule_routes AS
+SELECT DISTINCT route_id
+FROM schedules;
+
+-- Generated departure times are only for booking-flow testing and are
+-- NOT official operator timetables.
 INSERT INTO schedules (route_id, departure_time)
 SELECT
     demo_route.id,
@@ -89,12 +108,15 @@ JOIN operators AS demo_operator
 WHERE demo_operator.name = 'Sail Visayas Demo Ferries'
   AND NOT EXISTS (
       SELECT 1
-      FROM schedules AS existing_schedule
+      FROM sv_existing_schedule_routes AS existing_schedule
       WHERE existing_schedule.route_id = demo_route.id
   );
 
--- Verification: every origin should have five sample trips unless
--- fewer than five unused destinations are available in the database.
+DROP TEMPORARY TABLE IF EXISTS sv_existing_route_pairs;
+DROP TEMPORARY TABLE IF EXISTS sv_demo_route_counts;
+DROP TEMPORARY TABLE IF EXISTS sv_existing_schedule_routes;
+
+-- Verification: the count shows demo routes per origin port.
 SELECT
     origin.id AS origin_port_id,
     origin.name AS origin_port,
