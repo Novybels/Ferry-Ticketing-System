@@ -76,19 +76,73 @@ $(document).ready(function () {
     });
 
     function loadRoutes() {
-        $.get(API + '?action=routes', function (routes) {
-            allRoutes = routes;
-            
-            // Populate Operator Filters
-            const operators = [...new Set(routes.map(r => r.operator))];
-            const $opFilters = $('#operator-filters').empty();
-            operators.forEach(function (op) {
-                $opFilters.append(`<label><input type="checkbox" class="filter-operator" value="${op}"> ${op}</label>`);
+        $.get(API + '?action=routes', function (response) {
+            const routes = Array.isArray(response) ? response : [];
+
+            // The current API returns route + schedule columns together.
+            // Older local api.php copies return routes only. Detect either
+            // shape and fetch schedules separately when needed so an older
+            // local API does not silently produce "0 trips found".
+            const routeById = new Map();
+            routes.forEach(function (route) {
+                if (!routeById.has(String(route.id))) {
+                    routeById.set(String(route.id), route);
+                }
             });
 
-            renderResults();
+            const joinedScheduleRows = routes.filter(function (route) {
+                return route.schedule_id !== null &&
+                    route.schedule_id !== undefined &&
+                    route.departure_time;
+            });
+            const alreadyScheduledRouteIds = new Set(
+                joinedScheduleRows.map(function (route) {
+                    return String(route.id);
+                })
+            );
+
+            const routesNeedingScheduleLookup = Array.from(routeById.values())
+                .filter(function (route) {
+                    return !alreadyScheduledRouteIds.has(String(route.id));
+                });
+
+            const scheduleRequests = routesNeedingScheduleLookup.map(function (route) {
+                return $.get(API + '?action=schedules&route_id=' + encodeURIComponent(route.id))
+                    .then(function (schedules) {
+                        if (!Array.isArray(schedules)) return [];
+                        return schedules.map(function (schedule) {
+                            return Object.assign({}, route, {
+                                schedule_id: schedule.id,
+                                departure_time: schedule.departure_time
+                            });
+                        });
+                    }, function () {
+                        console.warn('Could not load schedules for route:', route.id);
+                        return [];
+                    });
+            });
+
+            Promise.all(scheduleRequests).then(function (scheduleGroups) {
+                allRoutes = joinedScheduleRows.concat.apply(joinedScheduleRows, scheduleGroups);
+
+                // Populate operator filters after route data is normalized.
+                const operators = [...new Set(routes.map(function (route) {
+                    return route.operator;
+                }).filter(Boolean))];
+                const $opFilters = $('#operator-filters').empty();
+
+                operators.forEach(function (operator) {
+                    const $label = $('<label></label>');
+                    const $checkbox = $('<input type="checkbox" class="filter-operator">')
+                        .val(operator);
+                    $label.append($checkbox).append(document.createTextNode(' ' + operator));
+                    $opFilters.append($label);
+                });
+
+                renderResults();
+            });
         }).fail(function () {
-            $('#results-list').html('<p style="color:#c0392b; text-align:center;">Failed to load routes.</p>');
+            $('#results-list').html('<p style="color:#c0392b; text-align:center;">Failed to load routes. Check that api.php is updated and the ferry_system database is available.</p>');
         });
     }
 
