@@ -438,20 +438,55 @@ $(document).ready(function () {
             }
 
             // 4. Sorting
+            function fareValue(journey) {
+                const value = Number(journey.estimated_total);
+                return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+            }
+
+            function durationValue(journey) {
+                const value = Number(journey.duration);
+                return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+            }
+
             if (currentSort === 'cheapest') {
+                // Sort by the same estimated total displayed on the trip cards.
                 journeys.sort(function (a, b) {
-                    return (a.estimated_total - b.estimated_total) || (a.duration - b.duration);
+                    return (fareValue(a) - fareValue(b)) ||
+                        (durationValue(a) - durationValue(b));
                 });
             } else if (currentSort === 'fastest') {
+                // Sort by travel duration first; use fare only for ties.
                 journeys.sort(function (a, b) {
-                    return (a.duration - b.duration) || (a.base_fare - b.base_fare);
+                    return (durationValue(a) - durationValue(b)) ||
+                        (fareValue(a) - fareValue(b));
                 });
             } else {
-                // Recommended balances fare and trip duration.
+                // Recommended balances fare and duration on normalized scales.
+                // This prevents pesos and hours from overpowering one another.
+                const fares = journeys.map(fareValue);
+                const durations = journeys.map(durationValue);
+                const minFare = fares.length ? Math.min.apply(null, fares) : 0;
+                const maxFare = fares.length ? Math.max.apply(null, fares) : 0;
+                const minDuration = durations.length ? Math.min.apply(null, durations) : 0;
+                const maxDuration = durations.length ? Math.max.apply(null, durations) : 0;
+
+                function normalize(value, minimum, maximum) {
+                    if (!Number.isFinite(value) || !Number.isFinite(minimum) ||
+                        !Number.isFinite(maximum) || maximum === minimum) {
+                        return 0;
+                    }
+                    return (value - minimum) / (maximum - minimum);
+                }
+
+                function recommendationScore(journey) {
+                    return (normalize(fareValue(journey), minFare, maxFare) * 0.65) +
+                        (normalize(durationValue(journey), minDuration, maxDuration) * 0.35);
+                }
+
                 journeys.sort(function (a, b) {
-                    const scoreA = (a.estimated_total * 0.65) + (a.duration * 120 * 0.35);
-                    const scoreB = (b.estimated_total * 0.65) + (b.duration * 120 * 0.35);
-                    return (scoreA - scoreB) || (a.duration - b.duration) || (a.base_fare - b.base_fare);
+                    return (recommendationScore(a) - recommendationScore(b)) ||
+                        (fareValue(a) - fareValue(b)) ||
+                        (durationValue(a) - durationValue(b));
                 });
             }
 
