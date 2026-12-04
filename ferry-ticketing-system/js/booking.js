@@ -12,6 +12,7 @@ $(document).ready(function () {
     let currentDate = getLocalDateString(new Date());
     let currentSort = 'recommended';
     let activeFilters = { times: [], operators: [], prices: [] };
+    let fareRulesLoadAttempted = false;
 
     // --- HELPERS ---
     function getLocalDateString(d) {
@@ -345,9 +346,27 @@ $(document).ready(function () {
                 return;
             }
 
+            // The fare calculator is a separate script. Some local copies of
+            // book.html may not yet include it, so load it before rendering.
+            if (!window.FerryFareRules || typeof window.FerryFareRules.calculate !== 'function') {
+                if (!fareRulesLoadAttempted) {
+                    fareRulesLoadAttempted = true;
+                    $list.html('<div style="padding:20px; background:#fff8e1; border:1px solid #f0d98c; border-radius:8px; color:#6b5500;">Loading trip fare details...</div>');
+                    $.getScript('js/fare-rules.js')
+                        .done(function () { renderResults(); })
+                        .fail(function (xhr, status, error) {
+                            console.error('Unable to load js/fare-rules.js:', status, error);
+                            $list.html('<div style="padding:20px; background:#fff1f0; border:1px solid #e5aaa5; border-radius:8px; color:#8a2620;">Trips were found, but the fare calculator could not be loaded. Check that <strong>js/fare-rules.js</strong> exists in your ferry-ticketing-system folder, then refresh the page.</div>');
+                        });
+                } else {
+                    $list.html('<div style="padding:20px; background:#fff1f0; border:1px solid #e5aaa5; border-radius:8px; color:#8a2620;">Trips were found, but fare calculation is unavailable. Check that <strong>js/fare-rules.js</strong> exists in your ferry-ticketing-system folder.</div>');
+                }
+                return;
+            }
+
             journeys.forEach(function (j) {
                 const terminalFee = 25;
-                const pricing = FerryFareRules.calculate(j.operator, j.base_fare, travelers, childAges, terminalFee);
+                const pricing = window.FerryFareRules.calculate(j.operator, j.base_fare, travelers, childAges, terminalFee);
                 const totalPrice = pricing.totalAmount;
                 const discountLabel = pricing.discountTotal > 0
                     ? 'Discounts applied: ₱' + pricing.discountTotal.toFixed(2)
@@ -419,7 +438,7 @@ $(document).ready(function () {
             return;
         }
 
-        const pricing = FerryFareRules.calculate(operator, baseFare, travelers, childAges, 25);
+        const pricing = window.FerryFareRules.calculate(operator, baseFare, travelers, childAges, 25);
 
         // Fetch current user info to prefill
         $.get(API + '?action=me', function (res) {
