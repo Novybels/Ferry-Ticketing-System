@@ -392,7 +392,10 @@ switch ($action) {
         break;
 
     case 'booking_detail':
+        requireLogin();
         $id = $_GET['id'] ?? '';
+        // Ticket details are private: only the booking owner can view the ticket.
+        // Admin-wide booking access remains available through admin-only endpoints.
         $stmt = $pdo->prepare('SELECT b.*, r.base_fare, r.duration_hours,
             o.name AS operator, p1.name AS origin, p2.name AS destination,
             s.departure_time
@@ -402,8 +405,8 @@ switch ($action) {
             JOIN ports p1 ON p1.id = r.origin_port_id
             JOIN ports p2 ON p2.id = r.destination_port_id
             JOIN schedules s ON s.id = b.schedule_id
-            WHERE b.id = ?');
-        $stmt->execute([$id]);
+            WHERE b.id = ? AND b.user_id = ?');
+        $stmt->execute([$id, $_SESSION['user_id']]);
         $booking = $stmt->fetch();
         if (!$booking) respond(['error' => 'Booking not found'], 404);
         respond($booking);
