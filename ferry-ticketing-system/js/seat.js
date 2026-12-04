@@ -212,17 +212,35 @@ $(document).ready(function () {
         <p><strong>Total:</strong> ₱${totalAmount.toFixed(2)}</p>
     `);
 
-    $.get(API + '?action=booked_seats', {
+    let selectedSeats = [];
+
+    // Render the seat layout immediately. The availability request only marks
+    // seats as unavailable; it must not control whether the layout appears.
+    renderSeatMap([]);
+
+    const apiUrl = window.API || 'api.php';
+    $.get(apiUrl + '?action=booked_seats', {
         route_id: draft.route_id,
         schedule_id: draft.schedule_id,
         departure_date: draft.departure_date
     }, function (bookedSeats) {
-        renderSeatMap(Array.isArray(bookedSeats) ? bookedSeats : []);
-    }).fail(function () {
+        const unavailable = Array.isArray(bookedSeats) ? bookedSeats : [];
+        // Preserve any seats the user selected while availability was loading.
+        const currentSelections = selectedSeats.slice();
+        renderSeatMap(unavailable);
+        currentSelections.forEach(function (seatId) {
+            const $seat = $('.seat[data-seat="' + seatId + '"]');
+            if ($seat.length && !$seat.hasClass('seat-unavailable')) {
+                $seat.addClass('seat-selected');
+            }
+        });
+        renderSelected();
+    }).fail(function (xhr, status, error) {
+        console.error('Could not load booked seat availability:', status, error);
+        // Keep the seat map usable for display; the server still validates
+        // seat availability when the booking is submitted.
         renderSeatMap([]);
     });
-
-    let selectedSeats = [];
 
     function renderSeatMap(bookedSeats) {
         const rows = ['A','B','C','D','E','F','G','H','I','J'];
