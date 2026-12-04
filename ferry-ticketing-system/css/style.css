@@ -199,6 +199,13 @@ body { background-color: #f7f9fa; } /* Override for booking page */
     margin-top: 10px;
 }
 .traveler-popup.show { display: block; }
+.traveler-popup { max-height: 75vh; overflow-y: auto; }
+
+.child-age-list { margin: 0 0 14px; }
+.child-age-heading { margin: 0 0 8px; color: #555; font-size: 0.78rem; line-height: 1.4; }
+.child-age-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 7px 0; font-size: 0.82rem; color: #444; }
+.child-age-row select { min-width: 120px; padding: 7px 9px; border: 1px solid #ddd; border-radius: 6px; background: white; font: inherit; }
+.traveler-discount-note { margin: 10px 0 14px; color: #777; font-size: 0.72rem; line-height: 1.45; }
 
 .counter-row {
     display: flex;
