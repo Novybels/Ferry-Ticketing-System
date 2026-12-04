@@ -183,6 +183,7 @@ $(document).ready(function () {
     $(document).on('change', '.child-age-select', function () {
         const index = Number($(this).attr('data-index'));
         childAges[index] = $(this).val() === '' ? null : Number($(this).val());
+        renderResults();
     });
 
     function updateTravelerDisplay() {
