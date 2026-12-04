@@ -107,7 +107,7 @@ $(document).ready(function () {
             });
 
             // QRCode.js should synchronously add an image or canvas element.
-            if (!qrEl.querySelector('img, canvas, table')) {
+            if (!qrEl.querySelector('img, canvas, table, svg')) {
                 throw new Error('The QRCode library did not create a visible code.');
             }
             statusEl.textContent = '';
