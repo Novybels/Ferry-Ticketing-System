@@ -167,8 +167,23 @@ $(document).ready(function () {
                 window.location.href = 'confirmation.html?id=' + encodeURIComponent(res.booking_id);
             },
             error: function (xhr) {
-                const res = JSON.parse(xhr.responseText || '{}');
-                alert(res.error || 'Booking failed. Please try again.');
+                let res = {};
+                try {
+                    res = JSON.parse(xhr.responseText || '{}');
+                } catch (parseError) {
+                    res = {};
+                }
+
+                let message = res.error || 'Booking failed. Please try again.';
+                if (res.details) {
+                    message += '\n\nCounts received by server: ' +
+                        'Total ' + res.details.passenger_count +
+                        ', Regulars ' + res.details.regular_count +
+                        ', Children ' + res.details.child_count +
+                        ', Seniors ' + res.details.senior_count +
+                        ', Students ' + res.details.student_count + '.';
+                }
+                alert(message);
             }
         });
     });
