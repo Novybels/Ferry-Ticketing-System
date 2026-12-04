@@ -10,14 +10,14 @@ $(document).ready(function () {
 
     if (!bookingId) {
         $('#ticket-container').html('<p style="text-align:center; color:#c0392b;">No booking ID provided.</p>');
-        $('#print-ticket').hide();
+        $('#print-ticket, #download-ticket').hide();
         return;
     }
 
     $.get(API + '?action=booking_detail&id=' + encodeURIComponent(bookingId), function (b) {
         if (b.error) {
             $('#ticket-container').html(`<p style="color:#c0392b;">${b.error}</p>`);
-            $('#print-ticket').hide();
+            $('#print-ticket, #download-ticket').hide();
             return;
         }
 
@@ -108,6 +108,6 @@ $(document).ready(function () {
 
     }).fail(function () {
         $('#ticket-container').html('<p style="color:#c0392b;">Unable to load booking.</p>');
-        $('#print-ticket').hide();
+        $('#print-ticket, #download-ticket').hide();
     });
 });
