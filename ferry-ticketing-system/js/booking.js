@@ -7,7 +7,8 @@ $(document).ready(function () {
     // --- STATE ---
     let allRoutes = [];
     let allPorts = [];
-    let travelers = { adults: 1, children: 0, seniors: 0 };
+    let travelers = { regulars: 1, children: 0, seniors: 0, students: 0 };
+    let childAges = [];
     let currentDate = getLocalDateString(new Date());
     let currentSort = 'recommended';
     let activeFilters = { times: [], operators: [], prices: [] };
@@ -47,8 +48,31 @@ $(document).ready(function () {
                 $origin.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
                 $dest.append(`<option value="${p.id}">${p.name} (${p.city})</option>`);
             });
+            updateLapuLapuRouteNote();
         });
     }
+
+    function updateLapuLapuRouteNote() {
+        const origin = allPorts.find(function (port) {
+            return String(port.id) === String($('#search-origin').val());
+        });
+        const destination = allPorts.find(function (port) {
+            return String(port.id) === String($('#search-destination').val());
+        });
+        const originIsLapuLapu = origin && origin.city === 'Lapu-Lapu City';
+        const destinationIsLapuLapu = destination && destination.city === 'Lapu-Lapu City';
+        const originIsPier3 = origin && origin.name === 'Cebu Pier 3';
+        const destinationIsPier3 = destination && destination.name === 'Cebu Pier 3';
+        const isCrossing = (originIsLapuLapu && destinationIsPier3) ||
+            (destinationIsLapuLapu && originIsPier3);
+
+        $('#lapu-lapu-route-note').prop('hidden', !isCrossing);
+    }
+
+    $('#search-origin, #search-destination').on('change', function () {
+        updateLapuLapuRouteNote();
+        renderResults();
+    });
 
     function loadRoutes() {
         $.get(API + '?action=routes', function (routes) {
@@ -121,12 +145,15 @@ $(document).ready(function () {
         
         if (isPlus) {
             travelers[type]++;
+            if (type === 'children') childAges.push(null);
         } else {
-            if (travelers[type] <= (type === 'adults' ? 1 : 0)) return;
+            if (travelers[type] <= 0) return;
             travelers[type]--;
+            if (type === 'children') childAges.pop();
         }
         
         $('#count-' + type).text(travelers[type]);
+        renderChildAgeInputs();
         updateTravelerDisplay();
     });
 
@@ -136,14 +163,15 @@ $(document).ready(function () {
     });
 
     function getTotalTravelers() {
-        return travelers.adults + travelers.children + travelers.seniors;
+        return travelers.regulars + travelers.children + travelers.seniors + travelers.students;
     }
 
     function formatTravelerSummary() {
         const categories = [
-            { count: travelers.adults, singular: 'Adult', plural: 'Adults' },
+            { count: travelers.regulars, singular: 'Regular', plural: 'Regulars' },
             { count: travelers.children, singular: 'Child', plural: 'Children' },
-            { count: travelers.seniors, singular: 'Senior', plural: 'Seniors' }
+            { count: travelers.seniors, singular: 'Senior', plural: 'Seniors' },
+            { count: travelers.students, singular: 'Student', plural: 'Students' }
         ];
 
         return categories
@@ -155,9 +183,37 @@ $(document).ready(function () {
             .join(', ');
     }
 
+    function renderChildAgeInputs() {
+        const $target = $('#child-age-list').empty();
+        if (!travelers.children) return;
+
+        $target.append('<p class="child-age-heading">Enter each child\'s age for the correct operator fare:</p>');
+        childAges.forEach(function (age, index) {
+            const $row = $('<label class="child-age-row"></label>');
+            $row.append('<span>Child ' + (index + 1) + '</span>');
+            const $select = $('<select class="child-age-select" aria-label="Child ' + (index + 1) + ' age" required></select>');
+            $select.append('<option value="">Select age</option>');
+            for (let value = 2; value <= 11; value++) {
+                $select.append('<option value="' + value + '">' + value + ' years</option>');
+            }
+            if (age !== null && age !== undefined) $select.val(String(age));
+            $select.attr('data-index', index);
+            $row.append($select);
+            $target.append($row);
+        });
+    }
+
+    $(document).on('change', '.child-age-select', function () {
+        const index = Number($(this).attr('data-index'));
+        childAges[index] = $(this).val() === '' ? null : Number($(this).val());
+        renderResults();
+    });
+
     function updateTravelerDisplay() {
         $('.traveler-display').text(formatTravelerSummary());
     }
+
+    renderChildAgeInputs();
 
     // --- FILTERS ---
     $('.filter-time, .filter-operator, .filter-price').on('change', function () {
@@ -264,8 +320,12 @@ $(document).ready(function () {
             }
 
             journeys.forEach(function (j) {
-                const terminalFee = 25; // Default regular
-                const totalPrice = (j.base_fare + terminalFee) * totalPax;
+                const terminalFee = 25;
+                const pricing = FerryFareRules.calculate(j.operator, j.base_fare, travelers, childAges, terminalFee);
+                const totalPrice = pricing.totalAmount;
+                const discountLabel = pricing.discountTotal > 0
+                    ? 'Discounts applied: ₱' + pricing.discountTotal.toFixed(2)
+                    : 'No category discount available for these passenger ages';
                 
                 $list.append(`
                     <div class="journey-card">
@@ -294,6 +354,9 @@ $(document).ready(function () {
                                 <div class="price-label">from</div>
                                 <div class="price-amount">₱${totalPrice.toFixed(2)}</div>
                                 <div class="price-detail">Total for ${formatTravelerSummary()}</div>
+                                <div class="price-detail">Passenger fares: ₱${pricing.fareSubtotal.toFixed(2)}</div>
+                                <div class="price-detail">Terminal fees: ₱${pricing.terminalFeeTotal.toFixed(2)}</div>
+                                <div class="price-detail">${discountLabel}</div>
                             </div>
                             <button class="btn-book" data-route="${j.route_id}" data-schedule="${j.schedule_id}" data-fare="${j.base_fare}">
                                 Book now
@@ -314,6 +377,24 @@ $(document).ready(function () {
         const totalPax = getTotalTravelers();
         const operator = $bookButton.closest('.journey-card').find('.operator-name').text();
 
+        if (totalPax < 1) {
+            alert('Please add at least one traveler.');
+            return;
+        }
+        if (childAges.length !== travelers.children || childAges.some(function (age) {
+            return !Number.isInteger(Number(age)) || Number(age) < 2 || Number(age) > 11;
+        })) {
+            alert('Please select an age from 2 to 11 for every child.');
+            return;
+        }
+        if ((travelers.seniors > 0 || travelers.students > 0) &&
+            !$('#discount-id-confirmed').is(':checked')) {
+            alert('Please confirm that every Senior/Student passenger has valid proof of eligibility.');
+            return;
+        }
+
+        const pricing = FerryFareRules.calculate(operator, baseFare, travelers, childAges, 25);
+
         // Fetch current user info to prefill
         $.get(API + '?action=me', function (res) {
             const draft = {
@@ -323,10 +404,18 @@ $(document).ready(function () {
                 schedule_id: scheduleId,
                 departure_date: currentDate,
                 passengers: totalPax,
-                adult_count: travelers.adults,
+                regular_count: travelers.regulars,
                 child_count: travelers.children,
                 senior_count: travelers.seniors,
+                student_count: travelers.students,
+                discount_id_confirmed: $('#discount-id-confirmed').is(':checked'),
+                child_ages: childAges,
                 traveler_summary: formatTravelerSummary(),
+                passenger_fares: pricing.passengers,
+                fare_subtotal: pricing.fareSubtotal,
+                discount_total: pricing.discountTotal,
+                terminal_fee_total: pricing.terminalFeeTotal,
+                total_amount: pricing.totalAmount,
                 passenger_type: 'regular', // Retained for compatibility with the existing schema
                 route_label: $('#search-origin option:selected').text() + ' → ' + $('#search-destination option:selected').text(),
                 operator: operator,
