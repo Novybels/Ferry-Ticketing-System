@@ -183,21 +183,25 @@ switch ($action) {
         $originId = $_GET['origin_port_id'] ?? null;
         $destId = $_GET['destination_port_id'] ?? null;
 
+        // Return route and schedule rows together so the booking page can
+        // render journeys from one request instead of one request per route.
         $sql = 'SELECT r.id, r.origin_port_id, r.destination_port_id,
                        r.base_fare, r.duration_hours,
                        o.name AS operator, o.type AS operator_type,
                        p1.name AS origin, p1.city AS origin_city,
-                       p2.name AS destination, p2.city AS destination_city
+                       p2.name AS destination, p2.city AS destination_city,
+                       s.id AS schedule_id, s.departure_time
                 FROM routes r
                 JOIN operators o ON o.id = r.operator_id
                 JOIN ports p1 ON p1.id = r.origin_port_id
                 JOIN ports p2 ON p2.id = r.destination_port_id
+                LEFT JOIN schedules s ON s.route_id = r.id
                 WHERE 1=1';
         $params = [];
         if ($operatorId) { $sql .= ' AND r.operator_id = ?'; $params[] = $operatorId; }
         if ($originId)   { $sql .= ' AND r.origin_port_id = ?'; $params[] = $originId; }
         if ($destId)     { $sql .= ' AND r.destination_port_id = ?'; $params[] = $destId; }
-        $sql .= ' ORDER BY o.name, p1.name, p2.name';
+        $sql .= ' ORDER BY o.name, p1.name, p2.name, s.departure_time';
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
