@@ -138,20 +138,46 @@ $(document).ready(function () {
     $(document).on('click', function () {
         $('#traveler-popup').removeClass('show');
     });
-
     $('.counter-controls .plus, .counter-controls .minus').on('click', function () {
-        const type = $(this).data('type');
+        // Accept current plural names and older singular/legacy names.
+        // This prevents an undefined property from turning the display into NaN.
+        const rawType = String($(this).attr('data-type') || '').toLowerCase();
+        const typeAliases = {
+            regular: 'regulars',
+            regulars: 'regulars',
+            adult: 'regulars',
+            adults: 'regulars',
+            adult_count: 'regulars',
+            child: 'children',
+            children: 'children',
+            senior: 'seniors',
+            seniors: 'seniors',
+            student: 'students',
+            students: 'students',
+            student_count: 'students'
+        };
+        const type = typeAliases[rawType];
         const isPlus = $(this).hasClass('plus');
-        
-        if (isPlus) {
-            travelers[type]++;
-            if (type === 'children') childAges.push(null);
-        } else {
-            if (travelers[type] <= 0) return;
-            travelers[type]--;
-            if (type === 'children') childAges.pop();
+
+        if (!type || !Object.prototype.hasOwnProperty.call(travelers, type)) {
+            console.error('Unknown traveler counter type:', rawType);
+            return;
         }
-        
+
+        const currentCount = Number(travelers[type]);
+        if (!Number.isFinite(currentCount) || currentCount < 0) {
+            console.error('Invalid traveler count for:', type, travelers[type]);
+            return;
+        }
+        if (!isPlus && currentCount === 0) return;
+
+        travelers[type] = currentCount + (isPlus ? 1 : -1);
+
+        if (type === 'children') {
+            if (isPlus) childAges.push(null);
+            else childAges.pop();
+        }
+
         $('#count-' + type).text(travelers[type]);
         renderChildAgeInputs();
         updateTravelerDisplay();
