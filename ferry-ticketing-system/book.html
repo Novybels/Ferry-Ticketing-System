@@ -159,11 +159,15 @@
         <!-- Results Area -->
         <main class="results-area">
             <!-- Sort Tabs -->
-            <div class="sort-tabs">
-                <button class="sort-btn active" data-sort="recommended">Recommended</button>
-                <button class="sort-btn" data-sort="cheapest">Cheapest</button>
-                <button class="sort-btn" data-sort="fastest">Fastest</button>
+            <p class="demo-trip-notice">
+                <strong>Sample trip data:</strong> Some routes, fares, durations and departure times are demonstrations for system testing only and are not official ferry services or published timetables. Confirm actual services and prices with the ferry operator before travelling.
+            </p>
+            <div class="sort-tabs" role="group" aria-label="Sort ferry trips">
+                <button type="button" class="sort-btn active" data-sort="recommended" aria-pressed="true">Recommended</button>
+                <button type="button" class="sort-btn" data-sort="cheapest" aria-pressed="false">Cheapest</button>
+                <button type="button" class="sort-btn" data-sort="fastest" aria-pressed="false">Fastest</button>
             </div>
+            <p id="sort-status" class="sort-status" aria-live="polite">Sorted by Recommended — Balanced fare and travel time</p>
 
             <div id="results-count" style="margin-bottom: 15px; color: #666; font-size: 0.9rem;"></div>
 
