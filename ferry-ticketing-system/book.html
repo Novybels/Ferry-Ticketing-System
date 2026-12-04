@@ -67,18 +67,18 @@
             <!-- Traveler Counter Popup -->
             <div class="search-box traveler-box">
                 <label>Travelers</label>
-                <div id="traveler-display" class="traveler-display">1 Adult</div>
+                <div id="traveler-display" class="traveler-display">1 Regular</div>
                 <div class="traveler-popup" id="traveler-popup">
                     <div class="counter-row">
-                        <div><strong>Adults</strong><br><small>12-59 years</small></div>
+                        <div><strong>Regulars</strong><br><small>12+ years</small></div>
                         <div class="counter-controls">
-                            <button type="button" class="minus" data-type="adults">-</button>
-                            <span id="count-adults">1</span>
-                            <button type="button" class="plus" data-type="adults">+</button>
+                            <button type="button" class="minus" data-type="regulars">-</button>
+                            <span id="count-regulars">1</span>
+                            <button type="button" class="plus" data-type="regulars">+</button>
                         </div>
                     </div>
                     <div class="counter-row">
-                        <div><strong>Children</strong><br><small>2-11 years</small></div>
+                        <div><strong>Children</strong><br><small>3-11 years (enter each child's age)</small></div>
                         <div class="counter-controls">
                             <button type="button" class="minus" data-type="children">-</button>
                             <span id="count-children">0</span>
@@ -91,6 +91,18 @@
                             <button type="button" class="minus" data-type="seniors">-</button>
                             <span id="count-seniors">0</span>
                             <button type="button" class="plus" data-type="seniors">+</button>
+                        </div>
+                    </div>
+                    <div id="child-age-list" class="child-age-list"></div>
+                    <div class="traveler-discount-note">
+                        Student and senior discounts require valid ID. Child discounts and age limits vary by ferry operator.
+                    </div>
+                    <div class="counter-row">
+                        <div><strong>Students</strong><br><small>Currently enrolled</small></div>
+                        <div class="counter-controls">
+                            <button type="button" class="minus" data-type="students">-</button>
+                            <span id="count-students">0</span>
+                            <button type="button" class="plus" data-type="students">+</button>
                         </div>
                     </div>
                     <button type="button" class="btn-done" id="traveler-done">Done</button>
@@ -158,6 +170,7 @@
     </div>
 
     <script src="js/main.js"></script>
+    <script src="js/fare-rules.js"></script>
     <script src="js/booking.js"></script>
 </body>
 </html>
