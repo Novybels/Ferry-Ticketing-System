@@ -46,7 +46,15 @@ $(document).ready(function () {
             g.passengers.forEach(function (p) {
                 let seats = '—';
                 try { seats = (JSON.parse(p.seats) || []).join(', '); } catch (e) {}
-                items += `<li><strong>${p.passenger_name}</strong> — ${p.passenger_count} pax, Seats: ${seats}</li>`;
+                const adultCount = Number(p.adult_count ?? p.passenger_count ?? 0);
+                const childCount = Number(p.child_count ?? 0);
+                const seniorCount = Number(p.senior_count ?? 0);
+                const breakdown = [
+                    adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+                    childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
+                    seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+                ].filter(Boolean).join(', ');
+                items += `<li><strong>${p.passenger_name}</strong> — ${p.passenger_count} pax (${breakdown}), Seats: ${seats}</li>`;
             });
             $target.append(`
                 <div class="manifest-sailing">

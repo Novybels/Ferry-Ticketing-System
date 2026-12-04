@@ -7,7 +7,7 @@ $(document).ready(function () {
     // --- STATE ---
     let allRoutes = [];
     let allPorts = [];
-    let travelers = { adults: 1, children: 0 };
+    let travelers = { adults: 1, children: 0, seniors: 0 };
     let currentDate = getLocalDateString(new Date());
     let currentSort = 'recommended';
     let activeFilters = { times: [], operators: [], prices: [] };
@@ -122,8 +122,7 @@ $(document).ready(function () {
         if (isPlus) {
             travelers[type]++;
         } else {
-            if (type === 'adults' && travelers.adults <= 1) return;
-            if (type === 'children' && travelers.children <= 0) return;
+            if (travelers[type] <= (type === 'adults' ? 1 : 0)) return;
             travelers[type]--;
         }
         
@@ -136,10 +135,28 @@ $(document).ready(function () {
         renderResults();
     });
 
+    function getTotalTravelers() {
+        return travelers.adults + travelers.children + travelers.seniors;
+    }
+
+    function formatTravelerSummary() {
+        const categories = [
+            { count: travelers.adults, singular: 'Adult', plural: 'Adults' },
+            { count: travelers.children, singular: 'Child', plural: 'Children' },
+            { count: travelers.seniors, singular: 'Senior', plural: 'Seniors' }
+        ];
+
+        return categories
+            .filter(function (category) { return category.count > 0; })
+            .map(function (category) {
+                return category.count + ' ' +
+                    (category.count === 1 ? category.singular : category.plural);
+            })
+            .join(', ');
+    }
+
     function updateTravelerDisplay() {
-        const total = travelers.adults + travelers.children;
-        let text = total + ' Traveler' + (total > 1 ? 's' : '');
-        $('.traveler-display').text(text);
+        $('.traveler-display').text(formatTravelerSummary());
     }
 
     // --- FILTERS ---
@@ -162,7 +179,7 @@ $(document).ready(function () {
     function renderResults() {
         const originId = $('#search-origin').val();
         const destId = $('#search-destination').val();
-        const totalPax = travelers.adults + travelers.children;
+        const totalPax = getTotalTravelers();
 
         // 1. Filter base data
         let filtered = allRoutes.filter(function (r) {
@@ -276,7 +293,7 @@ $(document).ready(function () {
                             <div class="price-block">
                                 <div class="price-label">from</div>
                                 <div class="price-amount">₱${totalPrice.toFixed(2)}</div>
-                                <div class="price-detail">Total for ${totalPax} pax</div>
+                                <div class="price-detail">Total for ${formatTravelerSummary()}</div>
                             </div>
                             <button class="btn-book" data-route="${j.route_id}" data-schedule="${j.schedule_id}" data-fare="${j.base_fare}">
                                 Book now
@@ -290,10 +307,12 @@ $(document).ready(function () {
 
     // --- BOOKING ACTION ---
     $(document).on('click', '.btn-book', function () {
-        const routeId = $(this).data('route');
-        const scheduleId = $(this).data('schedule');
-        const baseFare = parseFloat($(this).data('fare'));
-        const totalPax = travelers.adults + travelers.children;
+        const $bookButton = $(this);
+        const routeId = $bookButton.data('route');
+        const scheduleId = $bookButton.data('schedule');
+        const baseFare = parseFloat($bookButton.data('fare'));
+        const totalPax = getTotalTravelers();
+        const operator = $bookButton.closest('.journey-card').find('.operator-name').text();
 
         // Fetch current user info to prefill
         $.get(API + '?action=me', function (res) {
@@ -304,9 +323,13 @@ $(document).ready(function () {
                 schedule_id: scheduleId,
                 departure_date: currentDate,
                 passengers: totalPax,
-                passenger_type: 'regular', // Defaulting to regular for this UI
+                adult_count: travelers.adults,
+                child_count: travelers.children,
+                senior_count: travelers.seniors,
+                traveler_summary: formatTravelerSummary(),
+                passenger_type: 'regular', // Retained for compatibility with the existing schema
                 route_label: $('#search-origin option:selected').text() + ' → ' + $('#search-destination option:selected').text(),
-                operator: $(this).closest('.journey-card').find('.operator-name').text(),
+                operator: operator,
                 base_fare: baseFare,
                 terminal_fee: 25 // Hardcoded default for simplicity
             };

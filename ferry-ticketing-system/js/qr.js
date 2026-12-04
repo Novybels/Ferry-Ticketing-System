@@ -22,6 +22,14 @@ $(document).ready(function () {
         }
 
         const seats = JSON.parse(b.seats || '[]');
+        const adultCount = Number(b.adult_count ?? b.passenger_count ?? 0);
+        const childCount = Number(b.child_count ?? 0);
+        const seniorCount = Number(b.senior_count ?? 0);
+        const passengerBreakdown = [
+            adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+            childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
+            seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+        ].filter(Boolean).join(', ');
 
         $('#ticket-container').html(`
             <div class="ticket-card">
@@ -34,7 +42,7 @@ $(document).ready(function () {
                 <div class="ticket-row"><span>Route</span><strong>${b.origin} → ${b.destination}</strong></div>
                 <div class="ticket-row"><span>Operator</span><strong>${b.operator}</strong></div>
                 <div class="ticket-row"><span>Departure</span><strong>${b.departure_time} on ${b.departure_date}</strong></div>
-                <div class="ticket-row"><span>Passengers</span><strong>${b.passenger_count} (${b.passenger_type})</strong></div>
+                <div class="ticket-row"><span>Passengers</span><strong>${b.passenger_count} (${passengerBreakdown})</strong></div>
                 <div class="ticket-row"><span>Seats</span><strong>${seats.join(', ')}</strong></div>
                 <div class="ticket-row"><span>Total Paid</span><strong>₱${parseFloat(b.total_amount).toFixed(2)}</strong></div>
                 <div class="ticket-qr">
