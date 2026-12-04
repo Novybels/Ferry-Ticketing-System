@@ -386,7 +386,7 @@ $(document).ready(function () {
                             </div>
                             <div class="duration-block">
                                 <div class="line"></div>
-                                <span>${j.duration} hours</span>
+                                <span>${j.duration < 1 ? Math.round(j.duration * 60) + ' min' : j.duration + ' hours'}</span>
                             </div>
                             <div class="time-block" style="text-align:right;">
                                 <strong>Arrival</strong>
