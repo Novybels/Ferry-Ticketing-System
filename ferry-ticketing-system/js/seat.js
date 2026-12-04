@@ -73,12 +73,100 @@ $(document).ready(function () {
         return;
     }
 
-    // Always recalculate fares here using the same shared rules as Book a Trip.
-    // Do not trust a stale passenger_fares array or silently fall back to full fare.
+    // Prefer the shared fare-rules.js calculator. If that separate file is
+    // missing or cached incorrectly, install an identical local fallback so
+    // the seat page can still calculate discounted fares instead of stopping.
     if (!window.FerryFareRules || typeof window.FerryFareRules.calculate !== 'function') {
-        alert('Fare rules could not be loaded. Please refresh the page or check js/fare-rules.js.');
-        return;
+        function roundMoney(value) {
+            return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+        }
+
+        function getDiscount(operator, category, childAge) {
+            const name = String(operator || '').toLowerCase();
+            if (category === 'students' || category === 'seniors') return 20;
+
+            if (category !== 'children' || childAge === null ||
+                childAge === undefined || childAge === '' ||
+                !Number.isInteger(Number(childAge))) return 0;
+
+            const age = Number(childAge);
+            if (name.includes('cokaliong')) {
+                if (age <= 2) return 100;
+                if (age <= 11) return 50;
+            }
+            if (name.includes('supercat') && age >= 3 && age <= 11) return 50;
+            if (name.includes('montenegro') && age >= 3 && age <= 7) return 50;
+            if (name.includes('fastcat')) {
+                if (age <= 3) return 100;
+                if (age >= 4 && age <= 7) return 20;
+            }
+            return 0;
+        }
+
+        function calculateFallback(operator, fareValue, counts, ages, terminalFee) {
+            const fullFare = Number(fareValue);
+            const fee = Number(terminalFee || 0);
+            const passengers = [];
+            let discountTotal = 0;
+
+            function addPassenger(category, label, age) {
+                const discountPercent = getDiscount(operator, category, age);
+                let fare = roundMoney(fullFare * (1 - discountPercent / 100));
+                if (category === 'children' &&
+                    String(operator || '').toLowerCase().includes('supercat') &&
+                    Number(age) === 2) {
+                    fare = 25;
+                }
+                const discountAmount = roundMoney(Math.max(0, fullFare - fare));
+                discountTotal += discountAmount;
+                passengers.push({
+                    category: category,
+                    label: label,
+                    age: age === undefined ? null : age,
+                    fullFare: roundMoney(fullFare),
+                    discountPercent: discountPercent,
+                    discountAmount: discountAmount,
+                    fare: fare
+                });
+            }
+
+            for (let i = 0; i < Number(counts.regulars || 0); i++) {
+                addPassenger('regulars', 'Regular');
+            }
+            (ages || []).forEach(function (age, index) {
+                addPassenger('children', 'Child ' + (index + 1), age);
+            });
+            for (let i = 0; i < Number(counts.seniors || 0); i++) {
+                addPassenger('seniors', 'Senior');
+            }
+            for (let i = 0; i < Number(counts.students || 0); i++) {
+                addPassenger('students', 'Student');
+            }
+
+            const fareSubtotal = roundMoney(passengers.reduce(function (sum, item) {
+                return sum + item.fare;
+            }, 0));
+            const terminalFeeTotal = roundMoney(passengers.length * fee);
+
+            return {
+                passengers: passengers,
+                fareSubtotal: fareSubtotal,
+                discountTotal: roundMoney(discountTotal),
+                terminalFeeTotal: terminalFeeTotal,
+                totalAmount: roundMoney(fareSubtotal + terminalFeeTotal)
+            };
+        }
+
+        window.FerryFareRules = {
+            calculate: calculateFallback,
+            getDiscount: getDiscount,
+            roundMoney: roundMoney
+        };
+        console.warn('js/fare-rules.js was unavailable; seat.js fallback fare rules are active.');
     }
+
+    // Always recalculate fares here. Do not trust a stale passenger_fares
+    // array or silently fall back to undiscounted base fares.
 
     const pricing = window.FerryFareRules.calculate(
         draft.operator,
