@@ -243,10 +243,24 @@ $(document).ready(function () {
     renderChildAgeInputs();
 
     // --- FILTERS ---
-    $('.filter-time, .filter-operator, .filter-price').on('change', function () {
-        activeFilters.times = $('.filter-time:checked').map(function () { return this.value; }).get();
-        activeFilters.operators = $('.filter-operator:checked').map(function () { return this.value; }).get();
-        activeFilters.prices = $('.filter-price:checked').map(function () { return this.value; }).get();
+    // Operator checkboxes are built dynamically after routes load.
+    // Delegated events ensure they respond as soon as they are added.
+    function syncActiveFilters() {
+        activeFilters.times = $('.filter-time:checked').map(function () {
+            return this.value;
+        }).get();
+
+        activeFilters.operators = $('.filter-operator:checked').map(function () {
+            return this.value;
+        }).get();
+
+        activeFilters.prices = $('.filter-price:checked').map(function () {
+            return this.value;
+        }).get();
+    }
+
+    $(document).on('change', '.filter-time, .filter-operator, .filter-price', function () {
+        syncActiveFilters();
         renderResults();
     });
 
@@ -259,7 +273,7 @@ $(document).ready(function () {
         };
         const descriptions = {
             recommended: 'Balanced fare and travel time',
-            cheapest: 'Lowest fare first',
+            cheapest: 'Lowest estimated total fare first',
             fastest: 'Shortest travel time first'
         };
 
@@ -277,8 +291,9 @@ $(document).ready(function () {
 
     updateSortPresentation();
 
-    $('.sort-btn').on('click', function () {
-        const selectedSort = $(this).data('sort');
+    // Delegate the click so sorting continues to work if controls are rebuilt.
+    $(document).on('click', '.sort-btn', function () {
+        const selectedSort = String($(this).data('sort') || '');
         if (!['recommended', 'cheapest', 'fastest'].includes(selectedSort)) return;
 
         currentSort = selectedSort;
