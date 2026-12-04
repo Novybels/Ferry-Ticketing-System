@@ -315,6 +315,16 @@ $(document).ready(function () {
         `);
     }
 
+    $('#cancel-seats').on('click', function () {
+        const shouldCancel = window.confirm(
+            'Cancel this booking selection? Your selected trip and passenger details will be cleared.'
+        );
+        if (!shouldCancel) return;
+
+        sessionStorage.removeItem('ferryDraft');
+        window.location.href = 'book.html';
+    });
+
     $('#confirm-seats').on('click', function () {
         if (selectedSeats.length !== passengerCount) {
             alert('Please select exactly ' + passengerCount + ' seat(s).');
