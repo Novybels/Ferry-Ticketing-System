@@ -358,9 +358,9 @@ $(document).ready(function () {
             return;
         }
         if (childAges.length !== travelers.children || childAges.some(function (age) {
-            return !Number.isInteger(Number(age)) || Number(age) < 3 || Number(age) > 11;
+            return !Number.isInteger(Number(age)) || Number(age) < 2 || Number(age) > 11;
         })) {
-            alert('Please select an age from 3 to 11 for every child.');
+            alert('Please select an age from 2 to 11 for every child.');
             return;
         }
 
