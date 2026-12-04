@@ -267,8 +267,9 @@ $(document).ready(function () {
         // 1. Filter base data
         let filtered = allRoutes.filter(function (r) {
             // Origin/Dest match
-            if (originId && parseInt(originId) !== r.origin_port_id) return false;
-            if (destId && parseInt(destId) !== r.destination_port_id) return false;
+            // Normalize both sides: PDO can return database IDs as strings.
+            if (originId && Number(originId) !== Number(r.origin_port_id)) return false;
+            if (destId && Number(destId) !== Number(r.destination_port_id)) return false;
             
             // Operator filter
             if (activeFilters.operators.length > 0 && !activeFilters.operators.includes(r.operator)) return false;
