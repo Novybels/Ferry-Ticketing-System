@@ -199,6 +199,18 @@ body { background-color: #f7f9fa; } /* Override for booking page */
     margin-top: 10px;
 }
 .traveler-popup.show { display: block; }
+.traveler-popup { max-height: 75vh; overflow-y: auto; }
+
+.child-age-list { margin: 0 0 14px; }
+.child-age-heading { margin: 0 0 8px; color: #555; font-size: 0.78rem; line-height: 1.4; }
+.child-age-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 7px 0; font-size: 0.82rem; color: #444; }
+.child-age-row select { min-width: 120px; padding: 7px 9px; border: 1px solid #ddd; border-radius: 6px; background: white; font: inherit; }
+.traveler-discount-note { margin: 10px 0 14px; color: #777; font-size: 0.72rem; line-height: 1.45; }
+.discount-id-confirm { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 14px; color: #555; font-size: 0.72rem; line-height: 1.45; }
+.discount-id-confirm input { margin-top: 2px; flex: 0 0 auto; }
+.route-info-note { margin: 14px auto; max-width: 1100px; padding: 14px 18px; border: 1px solid #d8e4eb; border-radius: 10px; background: #f3f8fb; color: #334; font-size: 0.88rem; line-height: 1.5; }
+.route-info-note p { margin: 5px 0 0; }
+.route-info-note[hidden] { display: none; }
 
 .counter-row {
     display: flex;
@@ -1065,7 +1077,7 @@ footer {
     .button-group { flex-direction: column; }
     .seat { width: 34px; height: 34px; font-size: 0.6rem; }
     .aisle { width: 20px; }
-    .ticket-actions { flex-direction: column; }
+    .ticket-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
     #user-menu { gap: 10px; padding-left: 10px; font-size: 0.85rem; }
     .user-greeting { display: none; }
     .auth-tab { padding: 14px; font-size: 0.9rem; }
