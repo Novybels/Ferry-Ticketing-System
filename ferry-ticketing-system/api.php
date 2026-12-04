@@ -220,10 +220,16 @@ switch ($action) {
         $departureDate = $data['departure_date'] ?? '';
         $seats         = $data['seats'] ?? [];
         $paxCount      = (int)($data['passenger_count'] ?? 0);
-        $regularCount  = (int)($data['regular_count'] ?? 0);
         $childCount    = (int)($data['child_count'] ?? 0);
         $seniorCount   = (int)($data['senior_count'] ?? 0);
         $studentCount  = (int)($data['student_count'] ?? 0);
+
+        // Backward compatibility: older booking pages called regular passengers
+        // "adults" and submitted adult_count instead of regular_count. If neither
+        // key is present, infer regulars as the remaining passenger count.
+        $regularCount = (int)($data['regular_count']
+            ?? $data['adult_count']
+            ?? max(0, $paxCount - $childCount - $seniorCount - $studentCount));
         $discountIdConfirmed = !empty($data['discount_id_confirmed']);
         $childAges     = $data['child_ages'] ?? [];
         $paxType       = $data['passenger_type'] ?? 'regular';
@@ -236,7 +242,16 @@ switch ($action) {
         }
         if ($regularCount < 0 || $childCount < 0 || $seniorCount < 0 || $studentCount < 0 ||
             $paxCount !== ($regularCount + $childCount + $seniorCount + $studentCount)) {
-            respond(['error' => 'Traveler counts do not match the passenger total'], 400);
+            respond([
+                'error' => 'Traveler counts do not match the passenger total',
+                'details' => [
+                    'passenger_count' => $paxCount,
+                    'regular_count' => $regularCount,
+                    'child_count' => $childCount,
+                    'senior_count' => $seniorCount,
+                    'student_count' => $studentCount
+                ]
+            ], 400);
         }
         if (($seniorCount > 0 || $studentCount > 0) && !$discountIdConfirmed) {
             respond(['error' => 'Confirm that valid Senior/Student eligibility documents will be presented'], 400);
