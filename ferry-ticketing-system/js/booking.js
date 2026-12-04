@@ -170,7 +170,7 @@ $(document).ready(function () {
             $row.append('<span>Child ' + (index + 1) + '</span>');
             const $select = $('<select class="child-age-select" aria-label="Child ' + (index + 1) + ' age" required></select>');
             $select.append('<option value="">Select age</option>');
-            for (let value = 3; value <= 11; value++) {
+            for (let value = 2; value <= 11; value++) {
                 $select.append('<option value="' + value + '">' + value + ' years</option>');
             }
             if (age !== null && age !== undefined) $select.val(String(age));
