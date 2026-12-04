@@ -13,8 +13,20 @@ $(document).ready(function () {
             const $menu = $('#user-menu');
             if (!$menu.length) return;
 
+            const $navList = $('#navbar nav ul');
+            $navList.find('.nav-booking-history').remove();
+
             if (res.user) {
                 const firstName = res.user.name.split(' ')[0];
+                const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+                const historyActive = currentPage === 'booking-history.html' ? ' class="active"' : '';
+                if ($navList.length) {
+                    $navList.append(
+                        '<li class="nav-booking-history"><a href="booking-history.html"' +
+                        historyActive + '>Booking History</a></li>'
+                    );
+                }
+
                 $menu.html(`
                     <span class="user-greeting">👤 Hi, ${firstName}</span>
                     ${res.user.role === 'admin' ? '<a href="admin.html" class="nav-admin-link">Admin</a>' : ''}
