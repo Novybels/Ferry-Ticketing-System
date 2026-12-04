@@ -238,5 +238,5 @@ INSERT INTO schedules (route_id, departure_time) VALUES
 
 -- Default admin user (password: admin123, hashed with PHP password_hash)
 INSERT INTO users (name, email, password_hash, role) VALUES
-('Port Administrator', 'admin@sailvisayas.ph', '$2y$10$e0MYzXyjpJS7Pd0RVvHwHe1HlCS4bZJ18JuywdBmVXNuLcUqO5.6', 'admin');
--- NOTE: You must generate the correct hash with password_hash('admin123', PASSWORD_DEFAULT) in PHP and replace the value above.
+('Port Administrator', 'admin@sailvisayas.ph', '$2y$12$nqYVhSL3k1BMoN/hvPFLMOMwbsEkepR/YVQQMLLqOzbqmQV7nqopS', 'admin');
+-- Demo login: admin@sailvisayas.ph / admin123. Change this password before hosting publicly.
