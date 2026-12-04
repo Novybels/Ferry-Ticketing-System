@@ -22,13 +22,15 @@ $(document).ready(function () {
         }
 
         const seats = JSON.parse(b.seats || '[]');
-        const adultCount = Number(b.adult_count ?? b.passenger_count ?? 0);
+        const regularCount = Number(b.regular_count ?? b.passenger_count ?? 0);
         const childCount = Number(b.child_count ?? 0);
         const seniorCount = Number(b.senior_count ?? 0);
+        const studentCount = Number(b.student_count ?? 0);
         const passengerBreakdown = [
-            adultCount > 0 ? adultCount + (adultCount === 1 ? ' Adult' : ' Adults') : '',
+            regularCount > 0 ? regularCount + (regularCount === 1 ? ' Regular' : ' Regulars') : '',
             childCount > 0 ? childCount + (childCount === 1 ? ' Child' : ' Children') : '',
-            seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : ''
+            seniorCount > 0 ? seniorCount + (seniorCount === 1 ? ' Senior' : ' Seniors') : '',
+            studentCount > 0 ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
         ].filter(Boolean).join(', ');
 
         $('#ticket-container').html(`
@@ -43,6 +45,7 @@ $(document).ready(function () {
                 <div class="ticket-row"><span>Operator</span><strong>${b.operator}</strong></div>
                 <div class="ticket-row"><span>Departure</span><strong>${b.departure_time} on ${b.departure_date}</strong></div>
                 <div class="ticket-row"><span>Passengers</span><strong>${b.passenger_count} (${passengerBreakdown})</strong></div>
+                <div class="ticket-row"><span>Discounted fares</span><strong>Subject to valid ID and operator verification</strong></div>
                 <div class="ticket-row"><span>Seats</span><strong>${seats.join(', ')}</strong></div>
                 <div class="ticket-row"><span>Total Paid</span><strong>₱${parseFloat(b.total_amount).toFixed(2)}</strong></div>
                 <div class="ticket-qr">
@@ -68,6 +71,37 @@ $(document).ready(function () {
         }
 
         $('#print-ticket').on('click', function () { window.print(); });
+
+        $('#download-ticket').on('click', async function () {
+            const ticket = document.querySelector('.ticket-card');
+            if (!ticket) return;
+
+            if (typeof window.html2canvas !== 'function') {
+                alert('Ticket image download is unavailable. Please check your internet connection and try again.');
+                return;
+            }
+
+            const $button = $(this);
+            $button.prop('disabled', true).text('Preparing PNG...');
+
+            try {
+                const canvas = await window.html2canvas(ticket, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false
+                });
+                const link = document.createElement('a');
+                link.download = 'sail-visayas-ticket-' + b.id + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (error) {
+                console.error('Ticket PNG export failed:', error);
+                alert('Unable to create the ticket image. Please use Print Ticket instead.');
+            } finally {
+                $button.prop('disabled', false).text('⬇️ Download Ticket PNG');
+            }
+        });
 
     }).fail(function () {
         $('#ticket-container').html('<p style="color:#c0392b;">Unable to load booking.</p>');
