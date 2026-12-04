@@ -148,6 +148,7 @@ $(document).ready(function () {
             child_count: childCount,
             senior_count: seniorCount,
             student_count: studentCount,
+            discount_id_confirmed: Boolean(draft.discount_id_confirmed),
             child_ages: childAges,
             passenger_type: draft.passenger_type || 'regular',
             total_amount: totalAmount,
