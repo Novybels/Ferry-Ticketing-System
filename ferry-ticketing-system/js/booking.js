@@ -251,10 +251,38 @@ $(document).ready(function () {
     });
 
     // --- SORTING ---
+    function updateSortPresentation() {
+        const labels = {
+            recommended: 'Recommended',
+            cheapest: 'Cheapest',
+            fastest: 'Fastest'
+        };
+        const descriptions = {
+            recommended: 'Balanced fare and travel time',
+            cheapest: 'Lowest fare first',
+            fastest: 'Shortest travel time first'
+        };
+
+        $('.sort-btn').each(function () {
+            const selected = $(this).data('sort') === currentSort;
+            $(this)
+                .toggleClass('active', selected)
+                .attr('aria-pressed', selected ? 'true' : 'false');
+        });
+
+        $('#sort-status').text(
+            'Sorted by ' + labels[currentSort] + ' — ' + descriptions[currentSort]
+        );
+    }
+
+    updateSortPresentation();
+
     $('.sort-btn').on('click', function () {
-        currentSort = $(this).data('sort');
-        $('.sort-btn').removeClass('active');
-        $(this).addClass('active');
+        const selectedSort = $(this).data('sort');
+        if (!['recommended', 'cheapest', 'fastest'].includes(selectedSort)) return;
+
+        currentSort = selectedSort;
+        updateSortPresentation();
         renderResults();
     });
 
@@ -286,35 +314,25 @@ $(document).ready(function () {
             return true;
         });
 
-        // 2. Fetch schedules for each route (Async workaround for demo)
-        // In a real production app, your API would return schedules inline with routes.
-        let promises = filtered.map(function (r) {
-            return new Promise(function (resolve) {
-                $.get(API + '?action=schedules&route_id=' + r.id, function (schedules) {
-                    r.schedules = schedules;
-                    resolve(r);
-                });
-            });
-        });
-
-        Promise.all(promises).then(function (routesWithSchedules) {
-            // Expand into individual journeys (Route x Schedule)
-            let journeys = [];
-            routesWithSchedules.forEach(function (r) {
-                if (!r.schedules || r.schedules.length === 0) return;
-                r.schedules.forEach(function (s) {
-                    journeys.push({
-                        route_id: r.id,
-                        schedule_id: s.id,
-                        operator: r.operator,
-                        origin: r.origin,
-                        destination: r.destination,
-                        duration: parseFloat(r.duration_hours),
-                        base_fare: parseFloat(r.base_fare),
-                        departure: s.departure_time,
-                        departure_date: currentDate
-                    });
-                });
+        // Expand route/schedule rows returned together by api.php.
+        // This avoids firing one additional request for every route.
+        let journeys = filtered
+            .filter(function (r) {
+                return r.schedule_id !== null && r.schedule_id !== undefined &&
+                    r.departure_time;
+            })
+            .map(function (r) {
+                return {
+                    route_id: r.id,
+                    schedule_id: r.schedule_id,
+                    operator: r.operator,
+                    origin: r.origin,
+                    destination: r.destination,
+                    duration: parseFloat(r.duration_hours),
+                    base_fare: parseFloat(r.base_fare),
+                    departure: r.departure_time,
+                    departure_date: currentDate
+                };
             });
 
             // 3. Apply Time Filters
@@ -330,12 +348,20 @@ $(document).ready(function () {
 
             // 4. Sorting
             if (currentSort === 'cheapest') {
-                journeys.sort((a, b) => a.base_fare - b.base_fare);
+                journeys.sort(function (a, b) {
+                    return (a.base_fare - b.base_fare) || (a.duration - b.duration);
+                });
             } else if (currentSort === 'fastest') {
-                journeys.sort((a, b) => a.duration - b.duration);
+                journeys.sort(function (a, b) {
+                    return (a.duration - b.duration) || (a.base_fare - b.base_fare);
+                });
             } else {
-                // Recommended (mix of price and duration)
-                journeys.sort((a, b) => (a.base_fare + a.duration * 10) - (b.base_fare + b.duration * 10));
+                // Recommended balances fare and trip duration.
+                journeys.sort(function (a, b) {
+                    const scoreA = (a.base_fare * 0.65) + (a.duration * 120 * 0.35);
+                    const scoreB = (b.base_fare * 0.65) + (b.duration * 120 * 0.35);
+                    return (scoreA - scoreB) || (a.duration - b.duration) || (a.base_fare - b.base_fare);
+                });
             }
 
             // 5. Render HTML
