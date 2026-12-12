@@ -29,16 +29,16 @@ $(document).ready(function () {
     // Aleson and Montenegro use their official website favicon endpoints because a
     // standalone, stable logo image was not available in the image search results.
     const OPERATOR_LOGOS = {
-        '2go travel': 'https://pbs.twimg.com/profile_images/1217698485723484162/1vhSP4NY_400x400.jpg',
-        'aleson shipping lines': 'https://www.google.com/s2/favicons?domain=alesonshipping.com&sz=128',
+        '2go travel': 'https://upload.wikimedia.org/wikipedia/commons/c/c0/2gotravellogo.png',
+        'aleson shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/2/20/Aleson.svg',
         'montenegro shipping lines': 'https://www.google.com/s2/favicons?domain=montenegrolines.com.ph&sz=128',
         'starlite ferries': 'https://cdn.brandfetch.io/idAyMSyG_f/w/1080/h/1080/theme/dark/icon.png?c=1bxid64Mup7aczewSAYMX&t=1762432139706',
         'oceanjet': 'https://www.oceanjet.net/images/logo-oceanjet.png',
-        'supercat': 'https://supercat.ph/wp-content/uploads/2023/09/supercat-logo.png',
-        'fastcat': 'https://cdn.bookaway.com/media/files/5d42de079096d2043d48f175.png',
-        'lite ferries': 'https://cdn.brandfetch.io/id8fT8bs4Q/w/500/h/500/theme/dark/logo.png?c=1bxid64Mup7aczewSAYMX&t=1764303755672',
-        'cokaliong shipping lines': 'https://tripketph.com/assets/images/company-logos/cokaliong-shipping.jpeg',
-        'trans-asia shipping lines': 'https://busbud.imgix.net/operator-logos/trans_asia_shipping.png?auto=format&bg=0FFF&fit=crop&fit=fill&h=630&w=1200',
+        'supercat': 'https://upload.wikimedia.org/wikipedia/commons/e/e5/SuperCat_logo.svg',
+        'fastcat': 'https://www.google.com/s2/favicons?domain=fastcat.ph&sz=128',
+        'lite ferries': 'https://www.google.com/s2/favicons?domain=liteferries.com.ph&sz=128',
+        'cokaliong shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Cokaliong_Shipping_lines_wordmark_logo.png',
+        'trans-asia shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/d/da/Trans-Asia_Shipping_Lines_Logo_(updated).png',
         'weesam express': 'https://www.weesam.ph/assets/weesam-logo-circle-Cw8l4WHg.png',
         // Sail Visayas Demo Ferries is a sample operator in this project, so it uses
         // a project-made ferry mark rather than a real company's logo.
