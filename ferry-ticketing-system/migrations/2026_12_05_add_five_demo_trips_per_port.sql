@@ -16,6 +16,8 @@
 USE ferry_system;
 
 -- Add a clearly named sample operator for the demonstration routes.
+-- Create/find the clearly named demo operator that owns these test routes.
+INSERT INTO operators (name, type, website)
 INSERT INTO operators (name, type, website)
 SELECT 'Sail Visayas Demo Ferries', 'mixed', NULL
 WHERE NOT EXISTS (
@@ -27,6 +29,8 @@ WHERE NOT EXISTS (
 -- Snapshot existing route pairs before inserting. Temporary snapshots
 -- also avoid reading from the routes target table inside its own INSERT.
 DROP TEMPORARY TABLE IF EXISTS sv_existing_route_pairs;
+-- Temporary tables hold a snapshot for this run; they disappear when the database session ends.
+CREATE TEMPORARY TABLE sv_existing_route_pairs AS
 CREATE TEMPORARY TABLE sv_existing_route_pairs AS
 SELECT origin_port_id, destination_port_id
 FROM routes;
@@ -41,6 +45,8 @@ GROUP BY operator_id, origin_port_id;
 -- The lowest available destination IDs are picked in a stable order.
 -- If a port already has some routes owned by the demo operator, only
 -- the remaining number up to five is inserted.
+-- Add unused origin/destination pairs until each origin has up to five demo routes.
+INSERT INTO routes (
 INSERT INTO routes (
     operator_id,
     origin_port_id,
@@ -88,12 +94,16 @@ WHERE demo_operator.name = 'Sail Visayas Demo Ferries'
 
 -- Snapshot schedules before adding one sample departure per demo route.
 DROP TEMPORARY TABLE IF EXISTS sv_existing_schedule_routes;
+-- Remember which demo routes already have schedules before inserting additional sample departures.
+CREATE TEMPORARY TABLE sv_existing_schedule_routes AS
 CREATE TEMPORARY TABLE sv_existing_schedule_routes AS
 SELECT DISTINCT route_id
 FROM schedules;
 
 -- Generated departure times are only for booking-flow testing and are
 -- NOT official operator timetables.
+-- Generate a sample departure for each newly inserted demo route; this is testing data only.
+INSERT INTO schedules (route_id, departure_time)
 INSERT INTO schedules (route_id, departure_time)
 SELECT
     demo_route.id,

@@ -1,3 +1,6 @@
+// BEGINNER GUIDE: This file retrieves a booking and displays its boarding pass.
+// It creates the QR code, supports browser printing, and exports the ticket as a PNG.
+// ============================================================
 // ============================================================
 // js/qr.js — Confirmation ticket and local QR-code generation
 // QRCode.js is served from js/vendor so the ticket does not depend
@@ -5,6 +8,7 @@
 // ============================================================
 
 $(document).ready(function () {
+    // Read the booking ID from the URL query string, e.g. confirmation.html?id=BK123.
     const params = new URLSearchParams(window.location.search);
     const bookingId = params.get('id');
 
@@ -14,6 +18,7 @@ $(document).ready(function () {
         return;
     }
 
+    // Request the ticket data from PHP; the backend verifies that the signed-in user owns it.
     $.get(API + '?action=booking_detail&id=' + encodeURIComponent(bookingId), function (b) {
         if (b.error) {
             $('#ticket-container').html('<p style="color:#c0392b;">' + $('<div>').text(b.error).html() + '</p>');
@@ -21,6 +26,7 @@ $(document).ready(function () {
             return;
         }
 
+        // Convert the database's JSON fields into arrays that can be listed on the ticket.
         let seats = [];
         let childAges = [];
         try {
@@ -30,6 +36,7 @@ $(document).ready(function () {
             console.error('Could not parse ticket seat or child-age data:', error);
         }
 
+        // Read the passenger breakdown and support older booking rows using adult_count.
         const regularCount = Number(b.regular_count ?? b.adult_count ?? Math.max(
             0,
             Number(b.passenger_count || 0) -
@@ -48,6 +55,7 @@ $(document).ready(function () {
             studentCount > 0 ? studentCount + (studentCount === 1 ? ' Student' : ' Students') : ''
         ].filter(Boolean).join(', ');
 
+        // Build the boarding-pass layout using the booking values returned by the backend.
         $('#ticket-container').html(`
             <div class="ticket-card">
                 <div class="ticket-header">
@@ -75,6 +83,7 @@ $(document).ready(function () {
             </p>
         `);
 
+        // Prepare the text stored inside the QR code so it identifies this trip and booking.
         const qrContent = [
             'SAILVISAYAS',
             'ID:' + (b.id || ''),
@@ -96,6 +105,7 @@ $(document).ready(function () {
                 ? window.QRCode.CorrectLevel.M
                 : undefined;
 
+            // Clear previous output and let the local QRCode.js library draw a new QR code.
             function renderQr(text) {
                 qrEl.innerHTML = '';
                 new window.QRCode(qrEl, {
@@ -135,8 +145,10 @@ $(document).ready(function () {
             qrEl.appendChild(fallback);
         }
 
+        // Open the browser's print dialog for the boarding pass.
         $('#print-ticket').off('click').on('click', function () { window.print(); });
 
+        // Convert the ticket HTML into a canvas image and download that image as a PNG.
         $('#download-ticket').off('click').on('click', async function () {
             const ticket = document.querySelector('.ticket-card');
             if (!ticket) return;

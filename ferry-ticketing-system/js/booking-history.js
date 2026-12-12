@@ -1,3 +1,7 @@
+// BEGINNER GUIDE: This script creates the private Booking History page.
+// It formats the booking data returned by PHP and builds one card per booking.
+// api.php still checks ownership on the server; a hidden link is not the security check.
+// ============================================================
 // ============================================================
 // js/booking-history.js — Private history for the signed-in user
 // ============================================================
@@ -6,6 +10,7 @@ $(document).ready(function () {
     const $message = $('#booking-history-message');
     const $list = $('#booking-history-list');
 
+    // Database JSON may arrive as already-parsed data or as text; return a safe array either way.
     function parseJsonArray(value) {
         if (Array.isArray(value)) return value;
         if (!value) return [];
@@ -17,6 +22,7 @@ $(document).ready(function () {
         }
     }
 
+    // Convert a YYYY-MM-DD database date into a date that is easier to read.
     function formatDate(value) {
         if (!value) return '—';
         const date = new Date(value + 'T00:00:00');
@@ -26,6 +32,7 @@ $(document).ready(function () {
         });
     }
 
+    // Convert a 24-hour time such as 14:30 into 2:30 PM.
     function formatTime(value) {
         if (!value) return '—';
         const parts = String(value).split(':');
@@ -37,12 +44,14 @@ $(document).ready(function () {
         return hour + ':' + parts[1] + ' ' + suffix;
     }
 
+    // Pick the CSS class that gives the booking status its matching badge appearance.
     function statusClass(status) {
         if (status === 'Checked In') return 'status-checkedin';
         if (status === 'Confirmed') return 'status-confirmed';
         return 'status-pending';
     }
 
+    // Build a passenger summary and support older bookings with missing category columns.
     function travelerBreakdown(booking) {
         const children = Number(booking.child_count || 0);
         const seniors = Number(booking.senior_count || 0);
@@ -57,6 +66,7 @@ $(document).ready(function () {
         ].filter(Boolean).join(', ') || '—';
     }
 
+    // Clear the list, show an empty message when needed, or create a card for each booking.
     function render(bookings) {
         $list.empty();
         if (!Array.isArray(bookings) || bookings.length === 0) {
@@ -66,6 +76,7 @@ $(document).ready(function () {
 
         $message.text(bookings.length + (bookings.length === 1 ? ' booking found.' : ' bookings found.'));
 
+        // Build one booking-card template, then fill it with values from this booking.
         bookings.forEach(function (booking) {
             const seats = parseJsonArray(booking.seats).join(', ') || '—';
             const id = String(booking.id || '');
@@ -96,6 +107,7 @@ $(document).ready(function () {
                 </article>
             `);
 
+            // .text() inserts values as plain text rather than interpreting them as HTML.
             $card.find('.history-ref').text(id);
             $card.find('.history-route').text(route);
             $card.find('.history-operator').text(booking.operator || 'Ferry operator');
@@ -115,6 +127,7 @@ $(document).ready(function () {
         });
     }
 
+    // Request the history for the signed-in user; PHP filters by the current session user ID.
     $.get(API + '?action=my_bookings')
         .done(render)
         .fail(function (xhr) {

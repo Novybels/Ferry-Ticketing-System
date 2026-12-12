@@ -1,3 +1,7 @@
+// BEGINNER GUIDE: Admin dashboard behaviour.
+// It requests all booking rows, calculates summary figures, builds the table,
+// and sends admin-only requests when an administrator checks in or deletes a booking.
+// ============================================================
 // ============================================================
 // js/admin.js — Admin dashboard (API-backed)
 // NOTE: API is defined in main.js (window.API)
@@ -5,6 +9,7 @@
 
 $(document).ready(function () {
 
+    // Ask the admin API for booking data, then display the returned rows in the table.
     function loadBookings() {
         $.get(API + '?action=admin_bookings', function (bookings) {
             renderTable(bookings);
@@ -13,9 +18,11 @@ $(document).ready(function () {
         });
     }
 
+    // Clear the previous table, calculate the summary cards, and create a row for each booking.
     function renderTable(bookings) {
         const $body = $('#bookings-body').empty();
 
+        // Count all bookings, checked-in bookings, and the total value of bookings.
         const total   = bookings.length;
         const checked = bookings.filter(function (b) { return b.status === 'Checked In'; }).length;
         const revenue = bookings.reduce(function (s, b) { return s + parseFloat(b.total_amount); }, 0);
@@ -29,9 +36,11 @@ $(document).ready(function () {
             return;
         }
 
+        // Convert each booking object from PHP into a table row the admin can read.
         bookings.forEach(function (b, i) {
             let seats = '—';
             try { seats = (JSON.parse(b.seats) || []).join(', '); } catch (e) {}
+            // Convert category counts to numbers; the fallback supports records from older versions.
             const regularCount = Number(b.regular_count ?? b.passenger_count ?? 0);
             const childCount = Number(b.child_count ?? 0);
             const seniorCount = Number(b.senior_count ?? 0);
@@ -69,6 +78,7 @@ $(document).ready(function () {
         });
     }
 
+    // Rows are created dynamically, so delegated click handling works for current and future rows.
     $(document).on('click', '.checkin-btn', function () {
         const id = $(this).data('id');
         $.ajax({
@@ -81,6 +91,7 @@ $(document).ready(function () {
         });
     });
 
+    // Confirm with the admin before sending a request that permanently deletes a booking.
     $(document).on('click', '.delete-btn', function () {
         const id = $(this).data('id');
         if (!confirm('Delete booking ' + id + '?')) return;
@@ -94,6 +105,7 @@ $(document).ready(function () {
         });
     });
 
+    // Download the booking list as a CSV file that spreadsheet applications can open.
     $('#export-csv').on('click', function () {
         $.get(API + '?action=admin_bookings', function (bookings) {
             if (!bookings.length) { alert('No bookings to export.'); return; }
@@ -110,6 +122,7 @@ $(document).ready(function () {
                         seats, b.departure_date, parseFloat(b.discount_total || 0).toFixed(2),
                         parseFloat(b.total_amount).toFixed(2), b.status].join(',') + '\n';
             });
+            // Turn the CSV text into a downloadable file inside the browser.
             const blob = new Blob([csv], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -118,10 +131,12 @@ $(document).ready(function () {
         });
     });
 
+    // Bulk deletion is intentionally disabled; deleting individual bookings is safer here.
     $('#clear-all').on('click', function () {
         if (!confirm('DELETE ALL BOOKINGS? This cannot be undone.')) return;
         alert('For safety, "Clear All" is disabled in this demo. Delete individual bookings instead.');
     });
 
+    // Fetch the dashboard data when the admin page first opens.
     loadBookings();
 });

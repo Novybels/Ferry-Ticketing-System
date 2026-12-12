@@ -1,10 +1,14 @@
+// BEGINNER GUIDE: Shared JavaScript used across multiple pages.
+// It sets the API address, builds the user menu, handles logout, and controls shared page features.
 // ============================================================
 // js/main.js — Global behaviours (API-backed)
 // API is set once here so all other scripts can reference it.
 // ============================================================
 
+// Keep the backend URL in one shared variable so other scripts can reuse it.
 window.API = window.API || 'api.php';
 
+// Wait until the HTML has loaded before looking for navigation or interactive elements.
 $(document).ready(function () {
 
     // --- REMOVE LEGACY PUBLIC MANIFEST NAVIGATION ---
@@ -23,17 +27,21 @@ $(document).ready(function () {
 
 
     // --- FETCH CURRENT USER ---
+    // Ask PHP for the current session user and show the correct guest/passenger/admin menu.
     function loadUserMenu() {
         $.get(API + '?action=me', function (res) {
             const $menu = $('#user-menu');
             if (!$menu.length) return;
 
+            // Remove a previous history link first so repeated menu loads do not create duplicates.
             const $navList = $('#navbar nav ul');
             $navList.find('.nav-booking-history').remove();
 
+            // If PHP returned a user, this browser has a signed-in session.
             if (res.user) {
                 const firstName = res.user.name.split(' ')[0];
-                const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+                // Find the current HTML filename so the matching navigation link can be highlighted.
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
                 const historyActive = currentPage === 'booking-history.html' ? ' class="active"' : '';
                 if ($navList.length) {
                     $navList.append(
@@ -42,6 +50,7 @@ $(document).ready(function () {
                     );
                 }
 
+                // Only add the Admin link when the returned role is exactly admin.
                 $menu.html(`
                     <span class="user-greeting">👤 Hi, ${firstName}</span>
                     ${res.user.role === 'admin' ? '<a href="admin.html" class="nav-admin-link">Admin</a>' : ''}
@@ -57,6 +66,7 @@ $(document).ready(function () {
     loadUserMenu();
 
     // --- LOGOUT ---
+    // The logout link is created dynamically, so listen for its click at document level.
     $(document).on('click', '#logout-btn', function (e) {
         e.preventDefault();
         if (!confirm('Log out?')) return;
@@ -66,6 +76,7 @@ $(document).ready(function () {
     });
 
     // --- PIER GUIDE TOGGLE ---
+    // Attach this feature only on pages that contain both pier-guide elements.
     if ($('#pier-guide').length && $('#toggle-pier-guide').length) {
         $('#pier-guide').hide();
         $('#toggle-pier-guide').on('click', function () {
@@ -76,6 +87,7 @@ $(document).ready(function () {
     }
 
     // --- MOCK VESSEL STATUS ---
+    // These vessel names and routes are sample display data, not live tracking information.
     const vessels = [
         { name: 'MV Sail Visayas 1', route: 'Cebu Pier 1 → Tagbilaran' },
         { name: 'FastCat M19', route: 'Cebu Pier 1 → Tubigon' },
@@ -83,6 +95,7 @@ $(document).ready(function () {
         { name: 'Lite Ferry 2', route: 'Cebu Pier 3 → Tagbilaran' },
         { name: '2GO St. Michael', route: 'Cebu Pier 4 → Manila' }
     ];
+    // Sample status labels/colors used to demonstrate the vessel panel.
     const statuses = [
         { text: 'On Time', color: '#2ecc71' },
         { text: 'Boarding Now', color: '#3498db' },
@@ -90,6 +103,7 @@ $(document).ready(function () {
         { text: 'Departed', color: '#95a5a6' }
     ];
 
+    // Build status rows and insert them into the vessel-status panel.
     function renderVesselStatus() {
         const $target = $('#vessel-status');
         if (!$target.length) return;

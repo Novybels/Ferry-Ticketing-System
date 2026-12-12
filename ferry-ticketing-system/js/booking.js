@@ -1,3 +1,4 @@
+// BEGINNER GUIDE: Trip search, traveler controls, filters, sorting, and booking preparation.
 // ============================================================
 // js/booking.js — 12Go-style Search & Results Page
 // ============================================================
@@ -14,6 +15,7 @@ $(document).ready(function () {
 
 
     // --- STATE ---
+    // Variables store the data loaded from PHP and the user's current search choices.
     let allRoutes = [];
     let allPorts = [];
     let travelers = { regulars: 1, children: 0, seniors: 0, students: 0 };
@@ -24,6 +26,7 @@ $(document).ready(function () {
     let fareRulesLoadAttempted = false;
 
     // --- HELPERS ---
+    // Format a date as YYYY-MM-DD using the visitor's local time zone.
     function getLocalDateString(d) {
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -31,6 +34,7 @@ $(document).ready(function () {
         return yyyy + '-' + mm + '-' + dd;
     }
 
+    // Change a 24-hour departure time into an AM/PM display.
     function formatTime12hr(time24) {
         if (!time24) return '';
         const parts = time24.split(':');
@@ -48,6 +52,7 @@ $(document).ready(function () {
     loadPorts();
     loadRoutes();
 
+    // Request ports from PHP and add them to the origin and destination dropdowns.
     function loadPorts() {
         $.get(API + '?action=ports', function (ports) {
             allPorts = ports;
@@ -62,6 +67,7 @@ $(document).ready(function () {
         });
     }
 
+    // Show the route note only when the selected ports match Lapu-Lapu and Cebu Pier 3.
     function updateLapuLapuRouteNote() {
         const origin = allPorts.find(function (port) {
             return String(port.id) === String($('#search-origin').val());
@@ -84,6 +90,7 @@ $(document).ready(function () {
         renderResults();
     });
 
+    // Load routes and schedules; if an older API omits schedule fields, request them separately.
     function loadRoutes() {
         $.get(API + '?action=routes', function (response) {
             const routes = Array.isArray(response) ? response : [];
@@ -131,6 +138,7 @@ $(document).ready(function () {
                     });
             });
 
+            // Wait for all fallback schedule requests before rendering the normalized route list.
             Promise.all(scheduleRequests).then(function (scheduleGroups) {
                 allRoutes = joinedScheduleRows.concat.apply(joinedScheduleRows, scheduleGroups);
 
@@ -156,6 +164,7 @@ $(document).ready(function () {
     }
 
     // --- DATE TABS ---
+    // Create shortcut buttons for today and the next several dates.
     function generateDateTabs() {
         const $tabs = $('#date-tabs').empty();
         const today = new Date();
@@ -188,6 +197,7 @@ $(document).ready(function () {
     });
 
     // --- TRAVELER COUNTER POPUP ---
+    // Open or close the traveler popup when the user clicks the traveler summary.
     $('.traveler-display').on('click', function (e) {
         e.stopPropagation();
         $('#traveler-popup').toggleClass('show');
@@ -202,6 +212,7 @@ $(document).ready(function () {
     $(document).on('click', function () {
         $('#traveler-popup').removeClass('show');
     });
+    // Change the selected traveler category while checking aliases used by older HTML.
     $('.counter-controls .plus, .counter-controls .minus').on('click', function () {
         // Accept current plural names and older singular/legacy names.
         // This prevents an undefined property from turning the display into NaN.
@@ -252,10 +263,12 @@ $(document).ready(function () {
         renderResults();
     });
 
+    // Add the four category counts to determine how many seats the group needs.
     function getTotalTravelers() {
         return travelers.regulars + travelers.children + travelers.seniors + travelers.students;
     }
 
+    // Convert the traveler counts to readable text, leaving zero-count categories out.
     function formatTravelerSummary() {
         const categories = [
             { count: travelers.regulars, singular: 'Regular', plural: 'Regulars' },
@@ -273,6 +286,7 @@ $(document).ready(function () {
             .join(', ');
     }
 
+    // Create one age dropdown for each child because fare rules can depend on age.
     function renderChildAgeInputs() {
         const $target = $('#child-age-list').empty();
         if (!travelers.children) return;
@@ -308,6 +322,7 @@ $(document).ready(function () {
     // --- FILTERS ---
     // Operator checkboxes are built dynamically after routes load.
     // Delegated events ensure they respond as soon as they are added.
+    // Read checked filter controls and save their values in the activeFilters object.
     function syncActiveFilters() {
         activeFilters.times = $('.filter-time:checked').map(function () {
             return this.value;
@@ -339,6 +354,7 @@ $(document).ready(function () {
         fastest: 'Shortest travel time first'
     };
 
+    // Mark the selected sort button and update the explanation shown below the buttons.
     function updateSortPresentation() {
         document.querySelectorAll('.sort-btn').forEach(function (button) {
             const selected = button.getAttribute('data-sort') === currentSort;
@@ -354,6 +370,7 @@ $(document).ready(function () {
     }
 
     // Sort cards already on screen; this works independently of AJAX.
+    // Sort the trip cards already on screen by fare, duration, or the recommended score.
     function sortVisibleJourneyCards() {
         const list = document.getElementById('results-list');
         if (!list) return;
@@ -424,12 +441,14 @@ $(document).ready(function () {
     updateSortPresentation();
 
     // --- CORE RENDER LOGIC ---
+    // Main search routine: filter the routes, calculate prices, sort journeys, and draw the cards.
     function renderResults() {
         const originId = $('#search-origin').val();
         const destId = $('#search-destination').val();
         const totalPax = getTotalTravelers();
 
         // 1. Filter base data
+        // Keep only routes that match the selected origin, destination, operator, and price range.
         let filtered = allRoutes.filter(function (r) {
             // Origin/Dest match
             // Normalize both sides: PDO can return database IDs as strings.
@@ -453,6 +472,7 @@ $(document).ready(function () {
 
         // Expand route/schedule rows returned together by api.php.
         // This avoids firing one additional request for every route.
+        // Convert the matching route/schedule rows into journey objects for the result cards.
         let journeys = filtered
             .filter(function (r) {
                 return r.schedule_id !== null && r.schedule_id !== undefined &&
@@ -475,6 +495,7 @@ $(document).ready(function () {
         // Estimate the same total shown on each trip card so "Cheapest"
         // sorts by the passenger total, including the terminal fee and
         // any eligible fare reductions, not just the stored base fare.
+        // Estimate the same total shown on the card so Cheapest sorts by the complete group fare.
         journeys.forEach(function (journey) {
             if (window.FerryFareRules && typeof window.FerryFareRules.calculate === 'function') {
                 const pricing = window.FerryFareRules.calculate(
@@ -559,6 +580,7 @@ $(document).ready(function () {
             }
 
             // 5. Render HTML
+            // Clear old results and update the trip count before showing the new list.
             const $list = $('#results-list').empty();
             $('#results-count').text(journeys.length + ' trips found');
 
@@ -585,6 +607,7 @@ $(document).ready(function () {
                 return;
             }
 
+            // Calculate the price breakdown and append one card for each matching journey.
             journeys.forEach(function (j) {
                 const terminalFee = 25;
                 const pricing = window.FerryFareRules.calculate(j.operator, j.base_fare, travelers, childAges, terminalFee);
@@ -637,6 +660,7 @@ $(document).ready(function () {
     }
 
     // --- BOOKING ACTION ---
+    // Trip cards are inserted dynamically, so use delegated click handling for Book Now.
     $(document).on('click', '.btn-book', function () {
         const $bookButton = $(this);
         const routeId = $bookButton.data('route');
@@ -661,9 +685,11 @@ $(document).ready(function () {
             return;
         }
 
+        // Calculate the fare breakdown that will be stored in the temporary booking draft.
         const pricing = window.FerryFareRules.calculate(operator, baseFare, travelers, childAges, 25);
 
         // Fetch current user info to prefill
+        // Ask PHP for the signed-in user's name/email to prefill the passenger information.
         $.get(API + '?action=me', function (res) {
             const draft = {
                 name: res.user ? res.user.name : '',
@@ -691,6 +717,7 @@ $(document).ready(function () {
                 terminal_fee: 25 // Hardcoded default for simplicity
             };
 
+            // Store the trip choices for the next page, then navigate to seat selection.
             sessionStorage.setItem('ferryDraft', JSON.stringify(draft));
             window.location.href = 'seat-selection.html';
         });

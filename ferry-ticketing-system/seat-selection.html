@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: seat-selection.html is a page in the Sail Visayas ferry booking workflow. -->
     <title>Select Your Seats | Sail Visayas</title>
 
     <!-- Auth check — runs before page renders -->
@@ -28,6 +29,7 @@
 </head>
 <body>
 
+    <!-- SHARED NAVIGATION: main.js checks the PHP session and fills the account menu. -->
     <header id="navbar">
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
@@ -42,7 +44,8 @@
         </nav>
     </header>
 
-    <main class="order-main">
+    <!-- MAIN CONTENT: seat.js restores the selected trip and displays its fare and seat controls. -->
+<main class="order-main">
         <h1>Choose Your Seats</h1>
 
         <div id="sailing-info" class="sailing-info"></div>
@@ -55,11 +58,13 @@
             <span><span class="legend-box seat-unavailable"></span> Unavailable</span>
         </div>
 
+        <!-- seat.js draws the available/unavailable seat grid inside this element. -->
         <div id="seat-map" class="seat-map"></div>
 
         <div class="seat-footer">
             <div>
                 <h3>Selected Seats</h3>
+                <!-- seat.js updates this container as the passenger selects or removes seats. -->
                 <div id="selected-seats"></div>
             </div>
             <div id="total-price" class="total-price"></div>
@@ -75,7 +80,8 @@
         <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
     </footer>
 
-    <script src="js/main.js"></script>
+    <!-- SCRIPT ORDER: load shared main.js first, then this page's own JavaScript. -->
+<script src="js/main.js"></script>
     <script src="js/fare-rules.js?v=20261204-3"></script>
     <script src="js/seat.js?v=20261204-3"></script>
 </body>

@@ -7,12 +7,16 @@
 
 USE ferry_system;
 
+-- Ensure the named demonstration operator exists before the route refers to its ID.
+INSERT INTO operators (name, type, website)
 INSERT INTO operators (name, type, website)
 SELECT 'Metro Ferry Inc.', 'mixed', NULL
 WHERE NOT EXISTS (
     SELECT 1 FROM operators WHERE name IN ('Metro Ferry Inc.', 'Metro Ferry Inc')
 );
 
+-- Add this reference route only if the same operator/origin/destination combination is not already stored.
+INSERT INTO routes (operator_id, origin_port_id, destination_port_id, base_fare, duration_hours)
 INSERT INTO routes (operator_id, origin_port_id, destination_port_id, base_fare, duration_hours)
 SELECT op.id, origin.id, destination.id, 35.00, 0.33
 FROM operators op
@@ -30,6 +34,8 @@ WHERE op.name IN ('Metro Ferry Inc.', 'Metro Ferry Inc')
         AND existing.destination_port_id = destination.id
   );
 
+-- Add indicative sample departure slots for testing; these are not published ferry times.
+INSERT INTO schedules (route_id, departure_time)
 INSERT INTO schedules (route_id, departure_time)
 SELECT r.id, slots.departure_time
 FROM routes r

@@ -1,9 +1,12 @@
+// BEGINNER GUIDE: Seat selection and fare summary.
+// Restores the trip draft, checks traveler counts, calculates fares, loads booked seats, and submits a booking.
 // ============================================================
 // js/seat.js — Seat selection and fare summary
 // NOTE: API is defined in main.js (window.API)
 // ============================================================
 
 $(document).ready(function () {
+    // Read the temporary trip and passenger details saved by booking.js on the previous page.
     let draft;
     try {
         draft = JSON.parse(sessionStorage.getItem('ferryDraft') || 'null');
@@ -18,12 +21,14 @@ $(document).ready(function () {
     }
 
     // Normalize possibly stale drafts saved by an older version of booking.js.
+    // Convert a saved count into a safe non-negative integer, or return null if it is invalid.
     function readCount(value) {
         if (value === null || value === undefined || value === '') return null;
         const number = Number(value);
         return Number.isSafeInteger(number) && number >= 0 ? number : null;
     }
 
+    // Restore the total and category counts from the saved draft.
     const savedPassengerCount = readCount(draft.passengers);
     const childCount = readCount(draft.child_count) ?? 0;
     const seniorCount = readCount(draft.senior_count) ?? 0;
@@ -42,6 +47,7 @@ $(document).ready(function () {
 
     // The category counts are authoritative for this page. This prevents an
     // old/null passenger total from disagreeing with the seat limit and API.
+    // The combined category counts determine how many seats must be selected.
     const passengerCount = regularCount + childCount + seniorCount + studentCount;
 
     if (passengerCount < 1) {
@@ -51,6 +57,7 @@ $(document).ready(function () {
         return;
     }
 
+    // Accept only child ages that are whole numbers inside the range required by this project.
     const rawChildAges = Array.isArray(draft.child_ages) ? draft.child_ages : [];
     const childAges = Array.from({ length: childCount }, function (_, index) {
         const age = rawChildAges[index];
@@ -103,6 +110,7 @@ $(document).ready(function () {
             return 0;
         }
 
+        // Backup calculator used only if the shared fare-rules.js file did not load.
         function calculateFallback(operator, fareValue, counts, ages, terminalFee) {
             const fullFare = Number(fareValue);
             const fee = Number(terminalFee || 0);
@@ -168,6 +176,7 @@ $(document).ready(function () {
     // Always recalculate fares here. Do not trust a stale passenger_fares
     // array or silently fall back to undiscounted base fares.
 
+    // Recalculate the fares on this page instead of trusting an old total from the browser.
     const pricing = window.FerryFareRules.calculate(
         draft.operator,
         baseFare,
@@ -198,6 +207,7 @@ $(document).ready(function () {
     draft.discount_total = pricing.discountTotal;
     draft.terminal_fee_total = terminalFeeTotal;
     draft.total_amount = totalAmount;
+    // Save the normalized counts and calculated price breakdown for the confirmation request.
     sessionStorage.setItem('ferryDraft', JSON.stringify(draft));
 
     $('#sailing-info').html(`
@@ -216,8 +226,10 @@ $(document).ready(function () {
 
     // Render the seat layout immediately. The availability request only marks
     // seats as unavailable; it must not control whether the layout appears.
+    // Draw the seat grid immediately; the availability response will mark occupied seats afterward.
     renderSeatMap([]);
 
+    // Use the shared backend URL, with api.php as a fallback for older page setup.
     const apiUrl = window.API || 'api.php';
     $.get(apiUrl + '?action=booked_seats', {
         route_id: draft.route_id,
@@ -242,6 +254,7 @@ $(document).ready(function () {
         renderSeatMap([]);
     });
 
+    // Create the seat rows and mark labels returned by PHP as unavailable.
     function renderSeatMap(bookedSeats) {
         const rows = ['A','B','C','D','E','F','G','H','I','J'];
         const cols = [1,2,3,4,5,6];
@@ -266,6 +279,7 @@ $(document).ready(function () {
 
         $('#seat-map').html(html);
 
+        // Clicking an available seat toggles it in or out of the selectedSeats array.
         $('.seat').not('.seat-unavailable').on('click', function () {
             const $seat = $(this);
             const seatId = $seat.data('seat');
@@ -287,6 +301,7 @@ $(document).ready(function () {
         renderSelected();
     }
 
+    // Refresh the chosen-seat list and calculate the partial total for the selected seats.
     function renderSelected() {
         if (!selectedSeats.length) {
             $('#selected-seats').html('<p class="empty-msg">No seats selected yet.</p>');
@@ -315,6 +330,7 @@ $(document).ready(function () {
         `);
     }
 
+    // Ask for confirmation before clearing the temporary trip draft and returning to trip search.
     $('#cancel-seats').on('click', function () {
         const shouldCancel = window.confirm(
             'Cancel this booking selection? Your selected trip and passenger details will be cleared.'
@@ -325,6 +341,7 @@ $(document).ready(function () {
         window.location.href = 'book.html';
     });
 
+    // Validate seat count, child ages, and required ID confirmation before submitting.
     $('#confirm-seats').on('click', function () {
         if (selectedSeats.length !== passengerCount) {
             alert('Please select exactly ' + passengerCount + ' seat(s).');
@@ -341,6 +358,7 @@ $(document).ready(function () {
             return;
         }
 
+        // Package the selected trip, passenger categories, child ages, seats, and total into one object.
         const payload = {
             route_id: draft.route_id,
             schedule_id: draft.schedule_id,
@@ -359,16 +377,19 @@ $(document).ready(function () {
             passenger_email: draft.email
         };
 
+        // Send the final booking details to PHP; the backend performs the authoritative checks.
         $.ajax({
             url: API + '?action=create_booking',
             method: 'POST',
             contentType: 'application/json',
             data: JSON.stringify(payload),
+            // If PHP confirms the booking, clear the temporary draft and open the ticket page.
             success: function (res) {
                 if (res.error) { alert(res.error); return; }
                 sessionStorage.removeItem('ferryDraft');
                 window.location.href = 'confirmation.html?id=' + encodeURIComponent(res.booking_id);
             },
+            // Show PHP's error details so the user can understand why the booking was rejected.
             error: function (xhr) {
                 let res = {};
                 try {

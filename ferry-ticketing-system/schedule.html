@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: schedule.html is one page of the Sail Visayas ferry-booking website. -->
     <title>Ferry Schedules | Sail Visayas</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
 
-    <header id="navbar">
+    <!-- SHARED NAVIGATION: main.js checks the PHP session and fills the account menu. -->
+<header id="navbar">
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="Logo" class="logo-img">
             <span>SAIL VISAYAS.</span>
@@ -23,11 +25,13 @@
         </nav>
     </header>
 
-    <main class="shop-main">
+    <!-- MAIN CONTENT: schedule cards are sample displays grouped by pier. -->
+<main class="shop-main">
         <h1>Ferry Schedules from Cebu</h1>
         <p class="subtitle">Filter routes by pier. Click a route to highlight it.</p>
 
-        <!-- Filter buttons — same onclick pattern as selector-explorer.html -->
+        <!-- Each filter button passes a pier name to filterPier() in schedule.js. -->
+<!-- Filter buttons — same onclick pattern as selector-explorer.html -->
         <div class="controls">
             <button onclick="filterPier('all')">All Routes</button>
             <button onclick="filterPier('Pier 1')">Pier 1 (Fastcraft)</button>
@@ -35,7 +39,8 @@
             <button onclick="filterPier('Pier 4')">Pier 4 (2GO)</button>
         </div>
 
-        <!-- Schedule cards — each has a data-pier attribute for filtering -->
+        <!-- Each card has a data-pier attribute that schedule.js uses to show/hide cards. -->
+<!-- Schedule cards — each has a data-pier attribute for filtering -->
         <div class="product-grid" id="schedule-list">
 
             <div class="product-card schedule-card" data-pier="Pier 1">

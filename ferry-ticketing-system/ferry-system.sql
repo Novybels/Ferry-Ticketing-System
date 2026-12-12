@@ -7,6 +7,8 @@ CREATE DATABASE IF NOT EXISTS ferry_system
 USE ferry_system;
 
 -- OPERATORS
+-- OPERATORS: one row for each ferry company. Routes connect to this table through operator_id.
+CREATE TABLE operators (
 CREATE TABLE operators (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -15,6 +17,8 @@ CREATE TABLE operators (
 );
 
 -- PORTS
+-- PORTS: one row for each port and its city/province/pier location details.
+CREATE TABLE ports (
 CREATE TABLE ports (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -24,6 +28,8 @@ CREATE TABLE ports (
 );
 
 -- ROUTES (origin → destination, operator, base fare, duration)
+-- ROUTES: connects an origin port to a destination port and stores fare/duration/operator IDs.
+CREATE TABLE routes (
 CREATE TABLE routes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     operator_id INT NOT NULL,
@@ -38,6 +44,8 @@ CREATE TABLE routes (
 );
 
 -- SCHEDULES (departure times per route)
+-- SCHEDULES: stores departure times; each schedule row belongs to one route.
+CREATE TABLE schedules (
 CREATE TABLE schedules (
     id INT AUTO_INCREMENT PRIMARY KEY,
     route_id INT NOT NULL,
@@ -46,6 +54,8 @@ CREATE TABLE schedules (
 );
 
 -- USERS
+-- USERS: stores login information and role. password_hash is a hash, not the readable password.
+CREATE TABLE users (
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -56,6 +66,8 @@ CREATE TABLE users (
 );
 
 -- BOOKINGS
+-- BOOKINGS: stores the customer's chosen trip, traveler counts, prices, and booking status.
+CREATE TABLE bookings (
 CREATE TABLE bookings (
     id VARCHAR(20) PRIMARY KEY,  -- e.g. BK1712345678901
     user_id INT DEFAULT NULL,
@@ -82,6 +94,8 @@ CREATE TABLE bookings (
 );
 
 -- BOOKED SEATS (to prevent double-booking per route + date)
+-- BOOKED_SEATS: one row reserves one seat for a route, schedule, date, and booking ID.
+CREATE TABLE booked_seats (
 CREATE TABLE booked_seats (
     id INT AUTO_INCREMENT PRIMARY KEY,
     route_id INT NOT NULL,
@@ -96,6 +110,7 @@ CREATE TABLE booked_seats (
 );
 
 -- ============================================================
+-- SEED DATA: the INSERT statements after this heading add starter/demo operators, ports, routes, and schedules.
 -- SEED DATA
 -- ============================================================
 

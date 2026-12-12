@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: admin.html is part of Sail Visayas; see docs/BEGINNER_CODE_WALKTHROUGH.md for its role. -->
     <title>Admin Dashboard | Sail Visayas</title>
 
     <!-- Admin-only auth check — runs before page renders -->
@@ -30,7 +31,8 @@
 </head>
 <body>
 
-    <header id="navbar">
+    <!-- SHARED NAVIGATION: main.js fills the user menu after checking the PHP session. -->
+<header id="navbar">
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
             <span>SAIL VISAYAS.</span>
@@ -44,7 +46,8 @@
         </nav>
     </header>
 
-    <main class="admin-main">
+    <!-- MAIN CONTENT: admin.js fills the statistics and booking table from the admin-only PHP API. -->
+<main class="admin-main">
         <h1>Admin Dashboard</h1>
         <p style="color:#666;">Manage bookings, check in passengers, and review and manage all passenger bookings.</p>
 
@@ -60,7 +63,8 @@
         </div>
 
         <div class="table-wrapper">
-            <table class="admin-table">
+            <!-- The table is an empty structure; admin.js creates its rows after the data loads. -->
+<table class="admin-table">
                 <thead>
                     <tr>
                         <th>#</th>
@@ -86,7 +90,8 @@
         <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
     </footer>
 
-    <script src="js/main.js"></script>
+    <!-- SCRIPT ORDER: shared main.js loads first; page-specific JavaScript follows its required helpers. -->
+<script src="js/main.js"></script>
     <script src="js/admin.js"></script>
 </body>
 </html>

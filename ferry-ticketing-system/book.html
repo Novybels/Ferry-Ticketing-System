@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: book.html is part of Sail Visayas; see docs/BEGINNER_CODE_WALKTHROUGH.md for its role. -->
     <title>Search Ferries | Sail Visayas</title>
 
     <!-- Auth check — runs before page renders -->
@@ -40,7 +41,8 @@
         </nav>
     </header>
 
-    <!-- NEW: Top Search Bar (12Go Style) -->
+    <!-- SEARCH AREA: booking.js reads the selected ports, date, and traveler counts. -->
+<!-- NEW: Top Search Bar (12Go Style) -->
     <div class="search-header">
         <div class="search-container">
             <div class="search-box">
@@ -62,7 +64,8 @@
                 <input type="date" id="search-date">
             </div>
             
-            <!-- Traveler Counter Popup -->
+            <!-- TRAVELER POPUP: booking.js changes traveler counts and creates child-age dropdowns. -->
+<!-- Traveler Counter Popup -->
             <div class="search-box traveler-box">
                 <label>Travelers</label>
                 <div id="traveler-display" class="traveler-display">1 Regular</div>
@@ -130,7 +133,8 @@
     <!-- Main Layout: Sidebar + Results -->
     <div class="booking-layout">
         
-        <!-- Sidebar Filters -->
+        <!-- FILTER SIDEBAR: booking.js reads checked options when filtering trip results. -->
+<!-- Sidebar Filters -->
         <aside class="filters-sidebar">
             <h3>Filters</h3>
             
@@ -158,7 +162,8 @@
 
         <!-- Results Area -->
         <main class="results-area">
-            <!-- Sort Tabs -->
+            <!-- SORT BUTTONS: the data-sort value selects Recommended, Cheapest, or Fastest. -->
+<!-- Sort Tabs -->
             <div class="sort-tabs" role="group" aria-label="Sort ferry trips">
                 <button type="button" class="sort-btn active" data-sort="recommended" aria-pressed="true">Recommended</button>
                 <button type="button" class="sort-btn" data-sort="cheapest" aria-pressed="false">Cheapest</button>
@@ -168,7 +173,8 @@
 
             <div id="results-count" style="margin-bottom: 15px; color: #666; font-size: 0.9rem;"></div>
 
-            <!-- Results List -->
+            <!-- RESULTS CONTAINER: booking.js inserts journey cards into this element. -->
+<!-- Results List -->
             <div id="results-list">
                 <div style="text-align: center; padding: 50px; color: #999;">
                     Loading ferries...
@@ -177,7 +183,8 @@
         </main>
     </div>
 
-    <script src="js/main.js"></script>
+    <!-- SCRIPT ORDER: shared main.js loads first; page-specific JavaScript follows its required helpers. -->
+<script src="js/main.js"></script>
     <script src="js/fare-rules.js"></script>
     <script src="js/booking.js?v=20261205-sort-direct-v2"></script>
 </body>

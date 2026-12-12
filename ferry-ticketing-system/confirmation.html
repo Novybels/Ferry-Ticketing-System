@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: confirmation.html is a page in the Sail Visayas ferry booking workflow. -->
     <title>Ticket Confirmed | Sail Visayas</title>
 
     <!-- Auth check -->
@@ -31,6 +32,7 @@
 </head>
 <body>
 
+    <!-- SHARED NAVIGATION: main.js checks the PHP session and fills the account menu. -->
     <header id="navbar">
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
@@ -45,9 +47,11 @@
         </nav>
     </header>
 
-    <main class="order-main">
+    <!-- MAIN CONTENT: qr.js fetches the booking details and displays its boarding pass. -->
+<main class="order-main">
         <h1>🎟️ Boarding Pass</h1>
 
+        <!-- qr.js inserts the ticket, passenger details, and QR code into this container. -->
         <div id="ticket-container"></div>
 
         <div class="ticket-actions">
@@ -61,7 +65,8 @@
         <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
     </footer>
 
-    <script src="js/main.js"></script>
+    <!-- SCRIPT ORDER: load shared main.js first, then this page's own JavaScript. -->
+<script src="js/main.js"></script>
     <script src="js/qr.js?v=20261204-2"></script>
 </body>
 </html>

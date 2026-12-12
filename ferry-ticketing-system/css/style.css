@@ -1,3 +1,10 @@
+/* BEGINNER GUIDE:
+ * A selector chooses which HTML elements receive the rules below it.
+ * Each declaration is written as property: value; and controls one visual detail.
+ * A .class selector targets a class, while a #name selector targets an ID.
+ * :hover and :focus describe interaction states. The section headings group related page styles.
+ * ============================================================ */
+/* ============================================================
 /* ============================================================
    Sail Visayas — Global Stylesheet (complete, with auth)
    ============================================================ */
@@ -1061,6 +1068,8 @@ footer {
 }
 
 /* --- RESPONSIVE --- */
+/* Responsive overrides: rules in the media queries adjust the layout for smaller screens. */
+@media
 @media (max-width: 768px) {
     .hero { flex-direction: column; text-align: center; padding: 40px 20px; }
     .hero h1 { font-size: 2.2rem; }

@@ -4,6 +4,8 @@
 
 USE ferry_system;
 
+-- Insert or repair the local demonstration admin row using a password hash.
+INSERT INTO users (name, email, password_hash, role)
 INSERT INTO users (name, email, password_hash, role)
 VALUES (
     'Port Administrator',

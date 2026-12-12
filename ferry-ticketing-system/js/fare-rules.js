@@ -1,3 +1,7 @@
+// BEGINNER GUIDE: Shared passenger fare calculator used by the search and seat pages.
+// It applies supported discounts, creates a fare entry per person, adds terminal fees,
+// and returns totals that the interface can display consistently.
+// ============================================================
 // ============================================================
 // js/fare-rules.js — Operator-aware passenger fare calculations
 // Source notes are recorded beside the rules so they can be reviewed.
@@ -6,10 +10,12 @@
 (function (window) {
     'use strict';
 
+    // Round money to two decimal places so fare totals display like normal currency.
     function roundMoney(value) {
         return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
     }
 
+    // Choose the discount percentage from the operator name, passenger category, and child age.
     function getDiscount(operator, category, childAge) {
         const name = String(operator || '').toLowerCase();
 
@@ -54,6 +60,7 @@
         return 0;
     }
 
+    // Calculate each traveler's price and combine the individual fares into a booking total.
     function calculate(operator, baseFare, counts, childAges, terminalFee) {
         const fare = Number(baseFare);
         const fee = Number(terminalFee || 0);
@@ -61,6 +68,7 @@
         const lineItems = [];
         let discountTotal = 0;
 
+        // Calculate one passenger's discount and save a detailed line item in the passengers array.
         function addPassenger(category, label, age) {
             const discountPercent = getDiscount(operator, category, age);
             const fullFare = roundMoney(fare);
@@ -86,20 +94,25 @@
             discountTotal += discountAmount;
         }
 
+        // Run once for every Regular passenger.
         for (let i = 0; i < Number(counts.regulars || 0); i++) {
             addPassenger('regulars', 'Regular');
         }
+        // Calculate each child separately because the rule may depend on that child's age.
         (childAges || []).forEach(function (age, index) {
             addPassenger('children', 'Child ' + (index + 1),
                 age === null || age === undefined || age === '' ? null : Number(age));
         });
+        // Add one Senior fare line for each Senior passenger.
         for (let i = 0; i < Number(counts.seniors || 0); i++) {
             addPassenger('seniors', 'Senior');
         }
+        // Add one Student fare line for each Student passenger.
         for (let i = 0; i < Number(counts.students || 0); i++) {
             addPassenger('students', 'Student');
         }
 
+        // Add all passenger fares; terminal fees are calculated separately using passenger count.
         const fareSubtotal = roundMoney(passengers.reduce(function (sum, p) {
             return sum + p.fare;
         }, 0));
@@ -122,6 +135,7 @@
         };
     }
 
+    // Expose the calculator on window so other page scripts can use the same fare rules.
     window.FerryFareRules = {
         calculate: calculate,
         getDiscount: getDiscount,

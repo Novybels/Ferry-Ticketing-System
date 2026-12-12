@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- PAGE PURPOSE: booking-history.html is a page in the Sail Visayas ferry booking workflow. -->
     <title>Booking History | Sail Visayas</title>
     <script>
     (function () {
@@ -21,6 +22,7 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
+    <!-- SHARED NAVIGATION: main.js checks the PHP session and fills the account menu. -->
     <header id="navbar">
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
@@ -35,7 +37,8 @@
         </nav>
     </header>
 
-    <main class="booking-history-main">
+    <!-- MAIN CONTENT: booking-history.js displays the current user's private booking list. -->
+<main class="booking-history-main">
         <div class="booking-history-heading">
             <div>
                 <h1>Booking History</h1>
@@ -44,6 +47,7 @@
             <a href="book.html" class="btn-primary">＋ Book a Trip</a>
         </div>
         <div id="booking-history-message" class="booking-history-message">Loading your bookings…</div>
+        <!-- booking-history.js appends one private history card per booking inside this container. -->
         <div id="booking-history-list" class="booking-history-list"></div>
     </main>
 
@@ -51,7 +55,8 @@
         <p>&copy; 2026 Sail Visayas Ferry Ticketing.</p>
     </footer>
 
-    <script src="js/main.js"></script>
+    <!-- SCRIPT ORDER: load shared main.js first, then this page's own JavaScript. -->
+<script src="js/main.js"></script>
     <script src="js/booking-history.js?v=20261204-1"></script>
 </body>
 </html>
