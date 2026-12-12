@@ -1381,3 +1381,113 @@ footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.9rem;
         gap: 8px;
     }
 }
+
+/* ==========================================================
+   HOMEPAGE HERO BACKGROUND
+   The uploaded Sail Visayas ferry image is the full-width backdrop.
+   Keep the text panel on the right so the ferry remains visible.
+   ========================================================== */
+.hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: clamp(520px, 72vh, 760px);
+    padding: clamp(32px, 6vw, 80px);
+    gap: 0;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(3, 20, 36, 0.02) 0%,
+            rgba(3, 20, 36, 0.08) 43%,
+            rgba(3, 20, 36, 0.68) 100%
+        ),
+        url("../images/homepage-hero.webp") center center / cover no-repeat;
+}
+
+.hero-content {
+    width: min(100%, 470px);
+    max-width: 470px;
+    margin-left: auto;
+    padding: clamp(24px, 3vw, 40px);
+    color: #fff;
+    background: rgba(5, 29, 52, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 22px;
+    box-shadow: 0 18px 45px rgba(0, 20, 40, 0.25);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.hero-content h1 {
+    color: #fff;
+}
+
+.hero-content p {
+    color: rgba(255, 255, 255, 0.94);
+    line-height: 1.65;
+}
+
+.hero-content .highlight-text {
+    color: #163451;
+    background: rgba(255, 255, 255, 0.94);
+}
+
+.hero-content .btn-primary {
+    color: #12304d;
+    background: #fff;
+}
+
+.hero-content .btn-primary:hover {
+    color: #fff;
+    background: #147ac4;
+}
+
+.hero-content .btn-secondary {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-content .btn-secondary:hover {
+    color: #12304d;
+    background: #fff;
+}
+
+.hero-featured-product {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .hero {
+        justify-content: center;
+        min-height: 650px;
+        padding: 28px 18px;
+        background-position: 42% center;
+    }
+
+    .hero-content {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 25px;
+    }
+}
+
+@media (max-width: 420px) {
+    .hero {
+        min-height: 600px;
+        padding: 20px 14px;
+    }
+
+    .hero-content {
+        padding: 20px;
+        border-radius: 16px;
+    }
+
+    .hero-content h1 {
+        font-size: 2rem;
+    }
+
+    .hero-buttons {
+        justify-content: center;
+    }
+}
