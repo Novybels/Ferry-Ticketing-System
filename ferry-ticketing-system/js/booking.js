@@ -40,6 +40,9 @@ $(document).ready(function () {
         'cokaliong shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Cokaliong_Shipping_lines_wordmark_logo.png',
         'trans-asia shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/d/da/Trans-Asia_Shipping_Lines_Logo_(updated).png',
         'weesam express': 'https://www.weesam.ph/assets/weesam-logo-circle-Cw8l4WHg.png',
+        // Use the logo supplied for the Lapu-Lapu to Cebu Pier 3 Metro Ferry trip.
+        'metro ferry inc.': 'images/operators/metro-ferry-inc-logo.webp',
+        'metro ferry inc': 'images/operators/metro-ferry-inc-logo.webp',
         // Sail Visayas Demo Ferries is a sample operator in this project, so it uses
         // a project-made ferry mark rather than a real company's logo.
         'sail visayas demo ferries': 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Crect width=%27120%27 height=%27120%27 rx=%2724%27 fill=%27%23eaf4fb%27/%3E%3Cpath d=%27M18 68h84l-12 20H30z%27 fill=%27%231d4ed8%27/%3E%3Cpath d=%27M42 39h36v25H42z%27 fill=%27%23ffffff%27 stroke=%27%231d4ed8%27 stroke-width=%274%27/%3E%3Cpath d=%27M60 25v14m-12 0 12-12 12 12%27 fill=%27none%27 stroke=%27%231d4ed8%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M20 98q10-8 20 0t20 0 20 0 20 0%27 fill=%27none%27 stroke=%27%230ea5e9%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3C/svg%3E'
