@@ -24,61 +24,49 @@ $(document).ready(function () {
     let currentSort = 'recommended';
     let activeFilters = { times: [], operators: [], prices: [] };
     let fareRulesLoadAttempted = false;
+    // Convert an operator name into a predictable image filename.
+    // Example: "Metro Ferry Inc." becomes "images/metro-ferry-inc-logo".
+    function getOperatorLogoBase(operator) {
+        const fileName = String(operator || '')
+            .trim()
+            .toLowerCase()
+            .replace(/&/g, 'and')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
 
-    // Publicly hosted company logo images used beside operator names in trip cards.
-    // Aleson and Montenegro use their official website favicon endpoints because a
-    // standalone, stable logo image was not available in the image search results.
-    const OPERATOR_LOGOS = {
-        '2go travel': 'https://upload.wikimedia.org/wikipedia/commons/c/c0/2gotravellogo.png',
-        'aleson shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/2/20/Aleson.svg',
-        'montenegro shipping lines': 'https://www.google.com/s2/favicons?domain=montenegrolines.com.ph&sz=128',
-        'starlite ferries': 'https://cdn.brandfetch.io/idAyMSyG_f/w/1080/h/1080/theme/dark/icon.png?c=1bxid64Mup7aczewSAYMX&t=1762432139706',
-        'oceanjet': 'https://www.oceanjet.net/images/logo-oceanjet.png',
-        'supercat': 'https://upload.wikimedia.org/wikipedia/commons/e/e5/SuperCat_logo.svg',
-        'fastcat': 'https://www.google.com/s2/favicons?domain=fastcat.ph&sz=128',
-        'lite ferries': 'https://www.google.com/s2/favicons?domain=liteferries.com.ph&sz=128',
-        'cokaliong shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Cokaliong_Shipping_lines_wordmark_logo.png',
-        'trans-asia shipping lines': 'https://upload.wikimedia.org/wikipedia/commons/d/da/Trans-Asia_Shipping_Lines_Logo_(updated).png',
-        'weesam express': 'https://www.weesam.ph/assets/weesam-logo-circle-Cw8l4WHg.png',
-        // Use the logo supplied for the Lapu-Lapu to Cebu Pier 3 Metro Ferry trip.
-        'metro ferry inc.': 'images/operators/metro-ferry-inc-logo.webp',
-        'metro ferry inc': 'images/operators/metro-ferry-inc-logo.webp',
-        // Sail Visayas Demo Ferries is a sample operator in this project, so it uses
-        // a project-made ferry mark rather than a real company's logo.
-        'sail visayas demo ferries': 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Crect width=%27120%27 height=%27120%27 rx=%2724%27 fill=%27%23eaf4fb%27/%3E%3Cpath d=%27M18 68h84l-12 20H30z%27 fill=%27%231d4ed8%27/%3E%3Cpath d=%27M42 39h36v25H42z%27 fill=%27%23ffffff%27 stroke=%27%231d4ed8%27 stroke-width=%274%27/%3E%3Cpath d=%27M60 25v14m-12 0 12-12 12 12%27 fill=%27none%27 stroke=%27%231d4ed8%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M20 98q10-8 20 0t20 0 20 0 20 0%27 fill=%27none%27 stroke=%27%230ea5e9%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3C/svg%3E'
-    };
-
-    // Return the matching image URL; operator names are normalized to avoid case differences.
-    function getOperatorLogoUrl(operator) {
-        const name = String(operator || '').trim().toLowerCase();
-        return OPERATOR_LOGOS[name] || '';
+        return 'images/' + fileName + '-logo';
     }
 
-    // Show a short initials badge if a company's hosted logo cannot be loaded.
-    function getOperatorInitials(operator) {
-        const name = String(operator || 'Ferry operator').trim();
-        const specialCodes = {
-            'aleson shipping lines': 'AS',
-            'montenegro shipping lines': 'ML',
-            'sail visayas demo ferries': 'SV'
-        };
-        return specialCodes[name.toLowerCase()] ||
-            name.split(/\s+/).filter(Boolean).slice(0, 2)
-                .map(function (part) { return part.charAt(0).toUpperCase(); }).join('') || 'FV';
+    // Try local image formats in this order: WebP, PNG, JPG, then JPEG.
+    // You only need to add the logo file; no URL or mapping is required.
+    function getOperatorLogoMarkup(operator) {
+        const logoBase = getOperatorLogoBase(operator);
+
+        return `
+            <div class="operator-logo-frame">
+                <img
+                    class="operator-logo"
+                    src="${logoBase}.webp"
+                    data-logo-base="${logoBase}"
+                    data-logo-extension="0"
+                    alt="${String(operator || 'Ferry operator')} logo"
+                    loading="lazy"
+                    decoding="async"
+                    onerror="
+                        const extensions = ['webp', 'png', 'jpg', 'jpeg'];
+                        const nextExtension = Number(this.dataset.logoExtension) + 1;
+                        if (nextExtension < extensions.length) {
+                            this.dataset.logoExtension = nextExtension;
+                            this.src = this.dataset.logoBase + '.' + extensions[nextExtension];
+                        } else {
+                            this.closest('.operator-logo-frame').remove();
+                        }
+                    "
+                >
+            </div>
+        `;
     }
 
-    // Escape operator text before inserting it into the generated HTML card.
-    function escapeHtml(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[character];
-        });
-    }
 
 
     // --- HELPERS ---
@@ -676,11 +664,8 @@ $(document).ready(function () {
                     <div class="journey-card" data-sort-fare="${Number(totalPrice)}" data-sort-duration="${Number(j.duration)}">
                         <div class="journey-header">
                             <div class="operator-brand">
-                                <div class="operator-logo-frame${getOperatorLogoUrl(j.operator) ? '' : ' is-fallback'}">
-                                    ${getOperatorLogoUrl(j.operator) ? `<img class="operator-logo" src="${getOperatorLogoUrl(j.operator)}" alt="${escapeHtml(j.operator)} logo" loading="lazy" decoding="async" onerror="this.onerror=null;this.closest('.operator-logo-frame').classList.add('is-fallback');this.remove();">` : ''}
-                                    <span class="operator-logo-fallback" aria-hidden="true">${getOperatorInitials(j.operator)}</span>
-                                </div>
-                                <span class="operator-name">${escapeHtml(j.operator)}</span>
+                                ${getOperatorLogoMarkup(j.operator)}
+                                <span class="operator-name">${j.operator}</span>
                             </div>
                             <span class="rating">⭐ 4.8 <span style="color:#999; font-weight:400;">(Sample)</span></span>
                         </div>
